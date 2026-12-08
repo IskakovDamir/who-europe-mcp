@@ -1,7 +1,10 @@
-from fastmcp import FastMCP
+from mcp.server import MCPServer
 
-mcp: FastMCP = FastMCP(
-    name="who-europe-mcp",
-    instructions="MCP server for the WHO/Europe Data Warehouse and the WHO Mortality Database, with a years-of-life-lost calculator",
-    on_duplicate_tools="error",
+INSTRUCTIONS = (
+    "Tools for the WHO Regional Office for Europe Data Warehouse (European Health for All database, "
+    "European mortality database and the other data sets it publishes) and for the WHO Mortality Database "
+    "raw files, plus a years-of-life-lost calculator. Every result carries a `source` block with the data set, "
+    "URL, retrieval time, data version and citation; quote it when you report numbers."
 )
+
+mcp: MCPServer = MCPServer(name="who-europe-mcp", instructions=INSTRUCTIONS)

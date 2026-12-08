@@ -3,7 +3,7 @@ build-backend = "hatchling.build"
 requires = [ "hatchling" ]
 
 [project]
-name = "who_europe_mcp"
+name = "who-europe-mcp"
 version = "0.0.1"
 description = "MCP server for the WHO/Europe Data Warehouse and the WHO Mortality Database, with a years-of-life-lost calculator"
 readme = "README.md"
@@ -22,10 +22,10 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-  # for debug logging (referenced from the issue template)
-  # "session-info2",
-  "click",
-  "fastmcp",
+  "click>=8.1",
+  "httpx>=0.27",
+  "mcp>=2.3,<3",
+  "platformdirs>=4",
 ]
 optional-dependencies.dev = [
   "pre-commit",
@@ -53,11 +53,10 @@ optional-dependencies.test = [
   "pytest-asyncio",
 ]
 # https://docs.pypi.org/project_metadata/#project-urls
-urls.Documentation = "https://who-europe-mcp.readthedocs.io/"
 urls.Homepage = "https://github.com/IskakovDamir/who-europe-mcp"
 urls.Source = "https://github.com/IskakovDamir/who-europe-mcp"
 
-scripts.who_europe_mcp = "who_europe_mcp.main:run_app"
+scripts.who-europe-mcp = "who_europe_mcp.main:run_app"
 
 [tool.hatch.build.targets.wheel]
 packages = [ "src/who_europe_mcp" ]
@@ -141,6 +140,10 @@ python_functions = "test_*"
 xfail_strict = true
 addopts = [
   "--import-mode=importlib", # allow using test files with same name
+]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "live: calls the real WHO services; skipped unless pytest is run with --live",
 ]
 
 [tool.coverage.run]
