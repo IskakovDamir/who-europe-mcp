@@ -201,3 +201,25 @@ async def test_list_mortality_causes(wmd_files, call_tool):
     ).structured_content
     assert data["icd_list"] == "104" and data["all_causes_code"] == "AAA"
     assert [c["code"] for c in data["causes"]] == ["I219", "I251"]
+
+
+async def test_yll_from_registered_deaths(wmd_files, call_tool, monkeypatch):
+    from who_europe_mcp import _yll
+
+    values = dict(zip(_yll.GHE_LABELS, [90.0, 89.5, 88.0] + [85.0 - 5 * i for i in range(16)] + [4.0], strict=True))
+
+    async def fake_loader(http=None):
+        return _yll.LifeTable(name="who_ghe", citation="invented", obtained_from="test", group_values=values)
+
+    monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
+    data = (
+        await call_tool("compute_years_of_life_lost", {"country": "KAZ", "year": 2019, "cause": "I20-I25"})
+    ).structured_content
+    assert data["query"]["cause"]["icd_list"] == "104"
+    # 58 deaths of known age plus 1 of unspecified age spread pro rata, so 59 deaths are valued.
+    assert data["deaths_used"] == pytest.approx(59)
+    by_age = {r["age_group"]: r for r in data["by_age"]}
+    factor = 59 / 58
+    assert by_age["50-54"]["yll"] == pytest.approx(10 * factor * values["50-54"], abs=1e-3)
+    assert by_age["95+"]["loss_per_death"] == 4.0
+    assert data["deaths_source"]["dataset"] == "WHO Mortality Database (raw data files)"

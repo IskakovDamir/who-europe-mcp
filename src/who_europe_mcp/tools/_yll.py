@@ -1,0 +1,137 @@
+"""The years-of-life-lost calculator."""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from who_europe_mcp import _yll
+from who_europe_mcp._http import SourceError
+from who_europe_mcp._source import utc_now
+from who_europe_mcp.mcp import mcp
+from who_europe_mcp.tools._mortality import get_deaths_by_age
+
+GBD_ENV = "WHO_EUROPE_MCP_GBD_LIFE_TABLE"
+
+
+async def _table(
+    life_table: str,
+    life_table_path: str | None,
+    custom_life_table: list[dict[str, Any]] | None,
+    custom_citation: str | None,
+) -> _yll.LifeTable:
+    name = (life_table or "who_ghe").strip().lower()
+    if name == "who_ghe":
+        return await _yll.load_who_ghe()
+    if name == "gbd":
+        path = life_table_path or os.environ.get(GBD_ENV)
+        if not path:
+            raise SourceError(
+                "The GBD reference life table cannot be shipped or downloaded by this server: IHME's user agreement "
+                "does not allow redistribution and the file sits behind a login. Download the GBD 2023 "
+                "'theoretical minimum risk life table' from the GHDx record 'GBD 2023 Demographics 1950-2023' with "
+                f"your own IHME account, then pass its path as life_table_path or set {GBD_ENV}."
+            )
+        return _yll.load_life_table_csv(path)
+    if name == "custom":
+        if not custom_life_table:
+            raise SourceError(
+                'life_table="custom" needs custom_life_table rows such as {"age": 0, "life_expectancy": 86}.'
+            )
+        return _yll.custom_table(custom_life_table, custom_citation)
+    raise SourceError(f'Unknown life_table {life_table!r}. Use "who_ghe" (default), "gbd" or "custom".')
+
+
+def _groups(rows: list[dict[str, Any]]) -> list[_yll.AgeGroup]:
+    groups = []
+    for row in rows:
+        try:
+            if "age_start" in row:
+                start, end = int(row["age_start"]), (None if row.get("age_end") is None else int(row["age_end"]))
+            else:
+                start, end = _yll.parse_age_group(row["age_group"])
+            groups.append(_yll.AgeGroup(start, end, float(row["deaths"])))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SourceError(
+                'Each deaths row needs "deaths" and either "age_group" ("0", "1-4", "85+") or "age_start" and '
+                f'"age_end"; could not read {row!r}.'
+            ) from exc
+    groups.sort(key=lambda g: g.start)
+    for a, b in zip(groups, groups[1:], strict=False):
+        if a.end is None or a.end >= b.start:
+            raise SourceError(f"The age groups {a.label} and {b.label} overlap.")
+    return groups
+
+
+@mcp.tool()
+async def compute_years_of_life_lost(
+    country: str | None = None,
+    year: int | None = None,
+    cause: str = "all",
+    sex: str = "ALL",
+    deaths: list[dict[str, Any]] | None = None,
+    unspecified_age_deaths: float = 0,
+    life_table: str = "who_ghe",
+    life_table_path: str | None = None,
+    custom_life_table: list[dict[str, Any]] | None = None,
+    custom_citation: str | None = None,
+    unspecified_age: str = "redistribute",
+) -> dict[str, Any]:
+    """Compute years of life lost (YLL): deaths in each age group times the remaining life expectancy at that age.
+
+    Give either ``country`` and ``year`` (with optional ``cause`` and ``sex``, read from the WHO Mortality Database
+    exactly as in get_deaths_by_age), or your own ``deaths`` as [{"age_group": "1-4", "deaths": 12}, ...] plus any
+    ``unspecified_age_deaths``.
+
+    Reference life tables (``life_table``):
+    - "who_ghe" (default): the WHO Global Health Estimates standard loss function, Table 2.1 of WHO's GHE 2000-2023
+      methods report. The table is read from WHO's PDF on your machine; no values ship with this server.
+    - "gbd": the GBD reference life table, read from a CSV you download from IHME yourself (``life_table_path`` or
+      the WHO_EUROPE_MCP_GBD_LIFE_TABLE variable), since IHME does not allow redistribution.
+    - "custom": ``custom_life_table`` rows {"age": exact age, "life_expectancy": years}, cited with ``custom_citation``.
+
+    With "who_ghe", age 0 is valued with separate neonatal and postneonatal values when the data split infant deaths,
+    and groups at 85 and above use the 85+ value. With life expectancy by exact age, closed groups use the midpoint
+    and open groups the starting age plus 2.5 years. Deaths of unspecified age are spread in proportion to the deaths
+    of known age unless ``unspecified_age`` is "exclude". YLL here are undiscounted and not age-weighted.
+
+    Example call: compute_years_of_life_lost(country="KGZ", year=2019, cause="I20-I25")
+    """
+    retrieved_at = utc_now()
+    table = await _table(life_table, life_table_path, custom_life_table, custom_citation)
+    infant = None
+    deaths_source: dict[str, Any] | str
+    query: dict[str, Any] = {}
+    if deaths:
+        groups = _groups(deaths)
+        deaths_source = "deaths supplied in the tool call"
+        unspecified = float(unspecified_age_deaths or 0)
+    else:
+        if not country or year is None:
+            raise SourceError("Give country and year (to read deaths from the WHO Mortality Database) or deaths.")
+        data = await get_deaths_by_age(country=country, year=int(year), cause=cause, sex=sex)
+        if not data["age_groups"]:
+            raise SourceError(
+                f"{data['country']['name']} reports no age breakdown for {year}, so YLL cannot be computed."
+            )
+        groups = [_yll.AgeGroup(g["age_start"], g["age_end"], g["deaths"]) for g in data["age_groups"]]
+        infant = data["infant"]
+        unspecified = float(data["unspecified_age"])
+        deaths_source = data["source"]
+        query = {
+            "country": data["country"],
+            "year": data["year"],
+            "sex": data["sex"],
+            "cause": data["cause"],
+            "ill_defined_share": data["ill_defined_share"],
+        }
+    result = _yll.compute(
+        table, groups, infant=infant, unspecified_age_deaths=unspecified, unspecified_age=unspecified_age
+    )
+    return {
+        **({"query": query} if query else {}),
+        "life_table": table.describe(),
+        **result,
+        "computed_at": retrieved_at,
+        "deaths_source": deaths_source,
+    }

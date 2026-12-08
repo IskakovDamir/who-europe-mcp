@@ -28,3 +28,12 @@ async def test_ischaemic_heart_disease_deaths_by_age(call_tool):
     ).structured_content
     assert data["cause"]["icd_list"] == "104"
     assert data["total"] == sum(g["deaths"] for g in data["age_groups"]) + data["unspecified_age"]
+
+
+async def test_who_ghe_table_reads_from_the_real_pdf():
+    from who_europe_mcp import _yll
+
+    table = await _yll.load_who_ghe()
+    assert list(table.group_values) == _yll.GHE_LABELS
+    assert any("75-79" in note for note in table.notes)
+    assert table.obtained_from.endswith(f"sha256 {_yll.GHE_PDF_SHA256})")
