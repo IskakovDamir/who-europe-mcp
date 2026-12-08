@@ -1,122 +1,130 @@
 # who-europe-mcp
 
-[![BioContextAI - Registry](https://img.shields.io/badge/Registry-package?style=flat&label=BioContextAI&labelColor=%23fff&color=%233555a1&link=https%3A%2F%2Fbiocontext.ai%2Fregistry)](https://biocontext.ai/registry)
-[![Tests][badge-tests]][tests]
-[![Documentation][badge-docs]][documentation]
+An MCP server that gives AI agents two WHO mortality sources and a years-of-life-lost calculator:
 
-[badge-tests]: https://img.shields.io/github/actions/workflow/status/IskakovDamir/who-europe-mcp/test.yaml?branch=main
-[badge-docs]: https://img.shields.io/readthedocs/who-europe-mcp
+- the WHO/Europe Data Warehouse API (European Health for All database, European mortality database and 20 other data sets for the 53 countries of the WHO European Region);
+- the raw files of the WHO Mortality Database, which hold registered deaths by cause, sex and five-year age group, the detail that years of life lost need and that the WHO/Europe API does not publish;
+- a years-of-life-lost (YLL) calculator that values those deaths with a cited reference life table.
 
-MCP server for the WHO/Europe Data Warehouse and the WHO Mortality Database, with a years-of-life-lost calculator
+The server was built with Central Asia in mind (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan and Uzbekistan), and it works for every country in the WHO European Region. It calls WHO directly, needs no API key, and every response carries a `source` block with the data set, the request URL, the data version, the retrieval time, the citation and the conditions of use.
 
-## Getting started
+Status: early development. The package is not on PyPI yet, so the commands below install it from GitHub.
 
-Please refer to the [documentation][],
-in particular, the [API documentation][].
+## Install
 
-You can also find the project on [BioContextAI](https://biocontext.ai), the community-hub for biomedical MCP servers: [who-europe-mcp on BioContextAI](https://biocontext.ai/registry/IskakovDamir/who-europe-mcp).
-
-## Installation
-
-You need to have Python 3.10 or newer installed on your system.
-If you don't have Python installed, we recommend installing [uv][].
-
-There are several alternative options to install who-europe-mcp:
-
-### 1. Use `uvx` to run it immediately
-After publication to PyPI:
-```bash
-uvx who_europe_mcp
-```
-
-Or from a Git repository:
+With [uv](https://docs.astral.sh/uv/), no separate install step is needed:
 
 ```bash
-uvx git+https://github.com/IskakovDamir/who-europe-mcp.git@main
+uvx --from git+https://github.com/IskakovDamir/who-europe-mcp who-europe-mcp
 ```
 
-### 2. Include it in one of various clients that supports the `mcp.json` standard
+With pip, in a virtual environment with Python 3.11 or newer:
 
-If your MCP server is published to PyPI, use the following configuration:
+```bash
+pip install git+https://github.com/IskakovDamir/who-europe-mcp
+who-europe-mcp
+```
+
+The server speaks MCP over stdio by default. `who-europe-mcp --transport streamable-http --port 8000` serves it over HTTP on 127.0.0.1 instead.
+
+## Connect it to a client
+
+Claude Desktop: add this to `claude_desktop_config.json` (Settings, Developer, Edit Config) and restart the app.
 
 ```json
 {
   "mcpServers": {
-    "who-europe-mcp": {
+    "who-europe": {
       "command": "uvx",
-      "args": ["who_europe_mcp"]
-    }
-  }
-}
-```
-In case the MCP server is not yet published to PyPI, use this configuration:
-
-```json
-{
-  "mcpServers": {
-    "who-europe-mcp": {
-      "command": "uvx",
-      "args": ["git+https://github.com/IskakovDamir/who-europe-mcp.git@main"]
+      "args": ["--from", "git+https://github.com/IskakovDamir/who-europe-mcp", "who-europe-mcp"]
     }
   }
 }
 ```
 
-For purely local development (e.g., in Cursor or VS Code), use the following configuration:
-
-```json
-{
-  "mcpServers": {
-    "who-europe-mcp": {
-      "command": "uvx",
-      "args": [
-        "--refresh",
-        "--from",
-        "path/to/repository",
-        "who_europe_mcp"
-      ]
-    }
-  }
-}
-```
-
-If you want to reuse and existing environment for local development, use the following configuration:
-
-```json
-{
-  "mcpServers": {
-    "who-europe-mcp": {
-      "command": "uv",
-      "args": ["run", "--directory", "path/to/repository", "who_europe_mcp"]
-    }
-  }
-}
-```
-
-### 3. Install it through `pip`:
+Claude Code:
 
 ```bash
-pip install --user who_europe_mcp
+claude mcp add who-europe -- uvx --from git+https://github.com/IskakovDamir/who-europe-mcp who-europe-mcp
 ```
 
-### 4. Install the latest development version:
+Cursor: put the same `mcpServers` block as for Claude Desktop into `.cursor/mcp.json` in your project, or into `~/.cursor/mcp.json` for all projects.
+
+## Tools
+
+Data Warehouse tools (WHO/Europe API, version 5):
+
+| Tool | What it returns | Example call |
+|---|---|---|
+| `list_datasets` | The 22 data sets with codes and update dates | `list_datasets()` |
+| `search_measures` | Indicators whose code or name matches your words; British and American spellings count as the same word | `search_measures(query="ischemic heart disease deaths", data_set="HFAMDB")` |
+| `get_measure_metadata` | Unit, WHO/Europe's notes, data sets, and the countries and years that have data | `get_measure_metadata(measure_code="HFAMDB_113")` |
+| `get_measure_data` | Values as tidy rows, with coverage per country and an explicit list of requested countries that returned nothing | `get_measure_data(measure_code="HFAMDB_98", countries=["CARINFONET"], years="2015-2019", sex=["ALL"])` |
+| `compare_countries` | One indicator ranked across countries for one year, falling back to the latest earlier year and saying so | `compare_countries(measure_code="HFAMDB_113", countries=["CARINFONET"], year=2019, regional_averages=["WHO_EURO"])` |
+| `list_countries` | Countries and country groups, or the members of one group | `list_countries(group="CARINFONET")` |
+
+WHO Mortality Database tools (raw files):
+
+| Tool | What it returns | Example call |
+|---|---|---|
+| `get_deaths_by_age` | Registered deaths by age group for one country, year, cause and sex, with deaths of unspecified age, the neonatal and postneonatal split where reported, and the share of deaths coded to ill-defined causes (R00-R99) | `get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25")` |
+| `list_mortality_causes` | The cause codes present for one country and year, with death counts, so you can see which cause list a country uses | `list_mortality_causes(country="TJK", year=2019, prefix="I")` |
+
+Calculator:
+
+| Tool | What it returns | Example call |
+|---|---|---|
+| `compute_years_of_life_lost` | YLL by age group and in total, from registered deaths or from deaths you supply, with the life table cited | `compute_years_of_life_lost(country="KGZ", year=2019, cause="I20-I25")` |
+
+`CARINFONET` is the WHO/Europe group code for the Central Asian Republics Information Network, which has exactly the five Central Asian countries. A group code in `countries` expands to its members, and a group code in `regional_averages` returns WHO/Europe's average for the group.
+
+### Two sources, one check
+
+For Kazakhstan in 2019, the WHO/Europe API (`HFAMDB_98`, both sexes) and the WHO Mortality Database raw files (`get_deaths_by_age`, all causes) both give 133,128 deaths. The live tests repeat this check.
+
+## Reference life tables for YLL
+
+YLL are computed as the number of deaths in each age group times a standard remaining life expectancy for that age, without discounting or age weighting. No life table values ship with this package:
+
+- `who_ghe` (default) is the WHO Global Health Estimates standard loss function, Table 2.1 of "WHO methods and data sources for global burden of disease estimates 2000-2023" (WHO/HSD/DDA/GHE/2026.3, September 2026). The server downloads that PDF from WHO on your machine and reads the table there, because the document states no licence that would allow the values to be redistributed in an MIT-licensed package. The PDF prints the 75-79 value as "17,19", which the server reads as 17.19 and reports in its notes. If WHO changes the PDF, the response says that its checksum differs from the version checked on 2026-12-08.
+- `gbd` is the reference life table of the Global Burden of Disease study. IHME's user agreement does not allow redistribution and the file needs an IHME login, so download the GBD 2023 theoretical minimum risk life table from the GHDx record "GBD 2023 Demographics 1950-2023" yourself and pass its path as `life_table_path` (or set `WHO_EUROPE_MCP_GBD_LIFE_TABLE`). The reader is tested on files in the expected layout; it has not yet been run on IHME's own file.
+- `custom` takes your own rows of age and life expectancy, with a citation.
+
+With `who_ghe`, age 0 uses separate neonatal and postneonatal values when the country reports infant deaths by age in days, and all groups from 85 upward use the 85+ value. Open age groups that start below 85 (such as 75+) are refused, since the loss function needs finer groups there. Deaths of unspecified age are spread across age groups in proportion to deaths of known age unless you pass `unspecified_age="exclude"`.
+
+## Data sources, licences and citation
+
+WHO/Europe Data Warehouse. Publisher: WHO Regional Office for Europe, https://gateway.euro.who.int. WHO material is published under CC BY-NC-SA 3.0 IGO unless stated otherwise (https://www.who.int/about/policies/publishing/copyright). WHO/Europe's suggested citation, which every response fills in: WHO Regional Office for Europe. "Indicator title." Database name. Web. Date accessed. https://gateway.euro.who.int
+
+WHO Mortality Database. Publisher: World Health Organization, https://www.who.int/data/data-collection-tools/who-mortality-database. WHO's documentation for the raw files asks users to acknowledge WHO as the source, to credit analyses and conclusions to their author, to make no commercial use of the data, and to refer anyone who wants the files to WHO. This server therefore downloads the files from WHO into your user cache directory and never redistributes them. Responses cite the exact files and their WHO `Last-Modified` dates.
+
+The test fixtures in `tests/fixtures/who_europe` are recorded WHO/Europe API answers and carry WHO's licence. The fixtures for the raw files are synthetic. The code is under the MIT licence.
+
+## Caveats and limits
+
+- WHO/Europe notes that mortality rates for some countries may be biased by under-registration of deaths, particularly in the central Asian republics, the Caucasus and parts of the Balkans. Responses for Central Asian countries carry this caveat.
+- The WHO Mortality Database holds deaths registered in national civil registration systems, with the underlying cause as coded nationally. Coverage, coding practice and age formats change between countries and years, and the responses show which cause list and age format each answer uses.
+- Some country-years report causes in a condensed list (ICD-10 Mortality Tabulation List 1, code 101, or the ICD-9 Basic Tabulation List, 09B). For those, `cause` accepts `all` or a code of that list such as `101:1067`; ICD-10 ranges such as `I20-I25` work only where detailed codes exist (lists 103 and 104). Names for the condensed list codes are not included yet.
+- The first call that needs a raw file downloads it from WHO (7 to 14 MB per file). Files are refreshed after 30 days.
+- The WHO/Europe API has no keyword search, so `search_measures` searches a measure list that the server caches for a day.
+
+## Other WHO/Europe servers
+
+Two other projects connect agents to the WHO/Europe Data Warehouse. Pipeworx's `mcp-who-euro` (https://github.com/pipeworx-io/mcp-who-euro) relays requests through Pipeworx's hosted gateway, and `who-europe-health-mcp-bridge` (https://github.com/nevzatnyuksel-dotcom/who-europe-health-mcp-bridge) is a JavaScript bridge. This server calls WHO directly from Python, adds the WHO Mortality Database raw files and the YLL calculator, and reports coverage gaps explicitly.
+
+## Development
 
 ```bash
-pip install git+https://github.com/IskakovDamir/who-europe-mcp.git@main
+git clone https://github.com/IskakovDamir/who-europe-mcp
+cd who-europe-mcp
+uv venv && uv pip install -e ".[test]"
+uv run pytest                # offline tests against recorded and synthetic fixtures
+uv run pytest --live         # also run the checks against the real WHO services
+uvx ruff check . && uvx ruff format --check .
 ```
 
-## Contact
+`scripts/record_fixtures.py` re-records the WHO/Europe API answers used by the offline tests. Downloads and parsed extracts are cached under the user cache directory from `platformdirs` (on macOS `~/Library/Caches/who-europe-mcp`); set `WHO_EUROPE_MCP_CACHE_DIR` to use another folder.
 
-If you found a bug, please use the [issue tracker][].
+## Licence
 
-## Citation
-
-> t.b.a
-
-[uv]: https://github.com/astral-sh/uv
-[issue tracker]: https://github.com/IskakovDamir/who-europe-mcp/issues
-[tests]: https://github.com/IskakovDamir/who-europe-mcp/actions/workflows/test.yaml
-[documentation]: https://who-europe-mcp.readthedocs.io
-[changelog]: https://who-europe-mcp.readthedocs.io/en/latest/changelog.html
-[api documentation]: https://who-europe-mcp.readthedocs.io/en/latest/api.html
-[pypi]: https://pypi.org/project/who-europe-mcp
+MIT, see `LICENSE`. The data belong to WHO and are subject to WHO's terms described above.
