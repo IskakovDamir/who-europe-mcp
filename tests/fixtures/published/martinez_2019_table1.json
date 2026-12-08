@@ -1,0 +1,121 @@
+{
+ "citation": "Martinez R, Soliz P, Caixeta R, Ordunez P. Reflection on modern methods: years of life lost due to premature mortality, a versatile and comprehensive measure for monitoring non-communicable disease mortality. Int J Epidemiol. 2019;48(4):1367-1376. doi:10.1093/ije/dyy254",
+ "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6693813/",
+ "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated in the article",
+ "table": "Table 1: premature mortality from four major non-communicable diseases, both sexes, Region of the Americas, 2015. Columns used: deaths (a), standard life expectancy SLE (d) and YLL (e) = (a) x (d).",
+ "extracted": "2026-12-08 from the article's JATS XML",
+ "rows": [
+  {
+   "age_group": "0-4",
+   "deaths": 10109,
+   "sle": 89.41,
+   "yll": 903870
+  },
+  {
+   "age_group": "5-9",
+   "deaths": 4844,
+   "sle": 84.52,
+   "yll": 409448
+  },
+  {
+   "age_group": "10-14",
+   "deaths": 4925,
+   "sle": 79.53,
+   "yll": 391663
+  },
+  {
+   "age_group": "15-19",
+   "deaths": 8965,
+   "sle": 74.54,
+   "yll": 668288
+  },
+  {
+   "age_group": "20-24",
+   "deaths": 12334,
+   "sle": 69.57,
+   "yll": 858048
+  },
+  {
+   "age_group": "25-29",
+   "deaths": 17215,
+   "sle": 64.6,
+   "yll": 1112097
+  },
+  {
+   "age_group": "30-34",
+   "deaths": 26836,
+   "sle": 59.63,
+   "yll": 1600214
+  },
+  {
+   "age_group": "35-39",
+   "deaths": 39472,
+   "sle": 54.67,
+   "yll": 2157925
+  },
+  {
+   "age_group": "40-44",
+   "deaths": 64154,
+   "sle": 49.73,
+   "yll": 3190381
+  },
+  {
+   "age_group": "45-49",
+   "deaths": 105182,
+   "sle": 44.81,
+   "yll": 4713227
+  },
+  {
+   "age_group": "50-54",
+   "deaths": 181543,
+   "sle": 39.92,
+   "yll": 7247186
+  },
+  {
+   "age_group": "55-59",
+   "deaths": 266676,
+   "sle": 35.07,
+   "yll": 9352322
+  },
+  {
+   "age_group": "60-64",
+   "deaths": 342106,
+   "sle": 30.25,
+   "yll": 10348705
+  },
+  {
+   "age_group": "65-69",
+   "deaths": 414043,
+   "sle": 25.49,
+   "yll": 10553962
+  },
+  {
+   "age_group": "70-74",
+   "deaths": 464968,
+   "sle": 20.77,
+   "yll": 9657395
+  },
+  {
+   "age_group": "75-79",
+   "deaths": 497750,
+   "sle": 16.43,
+   "yll": 8178032
+  },
+  {
+   "age_group": "80-84",
+   "deaths": 527106,
+   "sle": 12.51,
+   "yll": 6594092
+  },
+  {
+   "age_group": "85+",
+   "deaths": 944280,
+   "sle": 7.6,
+   "yll": 7176528
+  }
+ ],
+ "total": {
+  "deaths": 3932508,
+  "yll": 85113383
+ }
+}
