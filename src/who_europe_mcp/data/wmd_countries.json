@@ -1,0 +1,229 @@
+{
+ "_about": "ISO3 codes used by the WHO/Europe Data Warehouse mapped to the numeric country codes of the WHO Mortality Database raw files (mort_country_codes.zip, file dated 2026-09-02). Built on 2026-12-08 by matching country names, with Turkey (3400) and the former Serbia and Montenegro (4350) set by hand.",
+ "countries": {
+  "ALB": {
+   "wmd_code": "4005",
+   "wmd_name": "Albania"
+  },
+  "AND": {
+   "wmd_code": "4008",
+   "wmd_name": "Andorra"
+  },
+  "ARM": {
+   "wmd_code": "4007",
+   "wmd_name": "Armenia"
+  },
+  "AUT": {
+   "wmd_code": "4010",
+   "wmd_name": "Austria"
+  },
+  "AZE": {
+   "wmd_code": "4012",
+   "wmd_name": "Azerbaijan"
+  },
+  "BEL": {
+   "wmd_code": "4020",
+   "wmd_name": "Belgium"
+  },
+  "BGR": {
+   "wmd_code": "4030",
+   "wmd_name": "Bulgaria"
+  },
+  "BIH": {
+   "wmd_code": "4025",
+   "wmd_name": "Bosnia and Herzegovina"
+  },
+  "BLR": {
+   "wmd_code": "4018",
+   "wmd_name": "Belarus"
+  },
+  "CAN": {
+   "wmd_code": "2090",
+   "wmd_name": "Canada"
+  },
+  "CHE": {
+   "wmd_code": "4300",
+   "wmd_name": "Switzerland"
+  },
+  "CYP": {
+   "wmd_code": "3080",
+   "wmd_name": "Cyprus"
+  },
+  "CZE": {
+   "wmd_code": "4045",
+   "wmd_name": "Czech Republic"
+  },
+  "DEU": {
+   "wmd_code": "4085",
+   "wmd_name": "Germany"
+  },
+  "DNK": {
+   "wmd_code": "4050",
+   "wmd_name": "Denmark"
+  },
+  "ESP": {
+   "wmd_code": "4280",
+   "wmd_name": "Spain"
+  },
+  "EST": {
+   "wmd_code": "4055",
+   "wmd_name": "Estonia"
+  },
+  "FIN": {
+   "wmd_code": "4070",
+   "wmd_name": "Finland"
+  },
+  "FRA": {
+   "wmd_code": "4080",
+   "wmd_name": "France"
+  },
+  "GBR": {
+   "wmd_code": "4308",
+   "wmd_name": "United Kingdom"
+  },
+  "GEO": {
+   "wmd_code": "4084",
+   "wmd_name": "Georgia"
+  },
+  "GRC": {
+   "wmd_code": "4140",
+   "wmd_name": "Greece"
+  },
+  "HRV": {
+   "wmd_code": "4038",
+   "wmd_name": "Croatia"
+  },
+  "HUN": {
+   "wmd_code": "4150",
+   "wmd_name": "Hungary"
+  },
+  "IRL": {
+   "wmd_code": "4170",
+   "wmd_name": "Ireland"
+  },
+  "ISL": {
+   "wmd_code": "4160",
+   "wmd_name": "Iceland"
+  },
+  "ISR": {
+   "wmd_code": "3150",
+   "wmd_name": "Israel"
+  },
+  "ITA": {
+   "wmd_code": "4180",
+   "wmd_name": "Italy"
+  },
+  "KAZ": {
+   "wmd_code": "4182",
+   "wmd_name": "Kazakhstan"
+  },
+  "KGZ": {
+   "wmd_code": "4184",
+   "wmd_name": "Kyrgyzstan"
+  },
+  "LTU": {
+   "wmd_code": "4188",
+   "wmd_name": "Lithuania"
+  },
+  "LUX": {
+   "wmd_code": "4190",
+   "wmd_name": "Luxembourg"
+  },
+  "LVA": {
+   "wmd_code": "4186",
+   "wmd_name": "Latvia"
+  },
+  "MCO": {
+   "wmd_code": "4205",
+   "wmd_name": "Monaco"
+  },
+  "MDA": {
+   "wmd_code": "4260",
+   "wmd_name": "Republic of Moldova"
+  },
+  "MKD": {
+   "wmd_code": "4195",
+   "wmd_name": "North Macedonia"
+  },
+  "MLT": {
+   "wmd_code": "4200",
+   "wmd_name": "Malta"
+  },
+  "MNE": {
+   "wmd_code": "4207",
+   "wmd_name": "Montenegro"
+  },
+  "NLD": {
+   "wmd_code": "4210",
+   "wmd_name": "Netherlands"
+  },
+  "NOR": {
+   "wmd_code": "4220",
+   "wmd_name": "Norway"
+  },
+  "POL": {
+   "wmd_code": "4230",
+   "wmd_name": "Poland"
+  },
+  "PRT": {
+   "wmd_code": "4240",
+   "wmd_name": "Portugal"
+  },
+  "ROU": {
+   "wmd_code": "4270",
+   "wmd_name": "Romania"
+  },
+  "RUS": {
+   "wmd_code": "4272",
+   "wmd_name": "Russian Federation"
+  },
+  "SCG": {
+   "wmd_code": "4350",
+   "wmd_name": "Serbia and Montenegro, Former"
+  },
+  "SMR": {
+   "wmd_code": "4275",
+   "wmd_name": "San Marino"
+  },
+  "SRB": {
+   "wmd_code": "4273",
+   "wmd_name": "Serbia"
+  },
+  "SVK": {
+   "wmd_code": "4274",
+   "wmd_name": "Slovakia"
+  },
+  "SVN": {
+   "wmd_code": "4276",
+   "wmd_name": "Slovenia"
+  },
+  "SWE": {
+   "wmd_code": "4290",
+   "wmd_name": "Sweden"
+  },
+  "TJK": {
+   "wmd_code": "4301",
+   "wmd_name": "Tajikistan"
+  },
+  "TKM": {
+   "wmd_code": "4302",
+   "wmd_name": "Turkmenistan"
+  },
+  "TUR": {
+   "wmd_code": "3400",
+   "wmd_name": "Turkey"
+  },
+  "UKR": {
+   "wmd_code": "4303",
+   "wmd_name": "Ukraine"
+  },
+  "USA": {
+   "wmd_code": "2450",
+   "wmd_name": "United States of America"
+  },
+  "UZB": {
+   "wmd_code": "4335",
+   "wmd_name": "Uzbekistan"
+  }
+ }
+}

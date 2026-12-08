@@ -1,0 +1,384 @@
+"""Download and read the WHO Mortality Database raw files on the user's machine.
+
+WHO asks that the files are not passed on to third parties, so this module downloads them from WHO into the user
+cache directory and never ships them. Each file is read once per country and the extract is cached.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+import time
+import zipfile
+from dataclasses import dataclass, field
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+from who_europe_mcp import _cache
+from who_europe_mcp._http import HttpClient, SourceError
+
+WMD_BASE = "https://cdn.who.int/media/docs/default-source/world-health-data-platform/mortality-raw-data/"
+WMD_PAGE = "https://www.who.int/data/data-collection-tools/who-mortality-database"
+REFRESH_SECONDS = 30 * 24 * 3600
+EXTRACT_VERSION = 1
+
+# ICD-10 data are split into parts by year (documentation, section 3); ICD-9 data are in one file.
+ICD10_PARTS: list[tuple[str, int | None, int | None]] = [
+    ("morticd10_part1", None, 2002),
+    ("morticd10_part2", 2003, 2007),
+    ("morticd10_part3", 2008, 2012),
+    ("morticd10_part4", 2013, 2016),
+    ("morticd10_part5", 2017, 2020),
+    ("morticd10_part6", 2021, None),
+]
+ICD9_FILE = "morticd09"
+ALL_CAUSES = {"103": "AAA", "104": "AAA", "101": "1000", "09B": "B00", "09A": "B00", "09N": "B00", "UE1": "1000"}
+SEXES = {"MALE": ("1",), "FEMALE": ("2",), "ALL": ("1", "2", "9")}
+
+
+def _deaths_column_ages(n: int) -> tuple[int, int | None]:
+    """Age range of column Deaths<n> in the standard format 00 (Deaths2 is age 0, Deaths25 is 95+)."""
+    if 2 <= n <= 6:
+        return n - 2, n - 2
+    start = 5 * (n - 6)
+    return start, (None if n == 25 else start + 4)
+
+
+def _standard(first: int, last: int) -> list[tuple[int, int, int | None]]:
+    return [(n, *_deaths_column_ages(n)) for n in range(first, last + 1)]
+
+
+# Annex 1 of the WHO Mortality Database documentation: which Deaths column holds which age group per format.
+AGE_FORMATS: dict[str, list[tuple[int, int, int | None]]] = {
+    "00": _standard(2, 25),
+    "01": _standard(2, 22) + [(23, 85, None)],
+    "02": [(2, 0, 0), (3, 1, 4)] + _standard(7, 22) + [(23, 85, None)],
+    "03": _standard(2, 20) + [(21, 75, None)],
+    "04": [(2, 0, 0), (3, 1, 4)] + _standard(7, 20) + [(21, 75, None)],
+    "05": [(2, 0, 0), (3, 1, 4)] + _standard(7, 19) + [(20, 70, None)],
+    "06": [(2, 0, 0), (3, 1, 4)] + _standard(7, 18) + [(19, 65, None)],
+    "07": [(2, 0, 0), (3, 1, 4), (7, 5, 14), (9, 15, 24), (11, 25, 34), (13, 35, 44), (15, 45, 54), (17, 55, 64)]
+    + [(19, 65, 74), (21, 75, None)],
+    "08": [(2, 0, 0), (3, 1, 4), (7, 5, 14), (9, 15, 24), (11, 25, 34), (13, 35, 44), (15, 45, 54), (17, 55, 64)]
+    + [(19, 65, None)],
+    "09": [],
+}
+AGE_FORMAT_NOTES = {
+    "00": "single years 0-4, five-year groups 5-9 to 90-94, 95+",
+    "01": "single years 0-4, five-year groups 5-9 to 80-84, 85+",
+    "02": "0, 1-4, five-year groups 5-9 to 80-84, 85+",
+    "03": "single years 0-4, five-year groups 5-9 to 70-74, 75+",
+    "04": "0, 1-4, five-year groups 5-9 to 70-74, 75+",
+    "05": "0, 1-4, five-year groups 5-9 to 65-69, 70+",
+    "06": "0, 1-4, five-year groups 5-9 to 60-64, 65+",
+    "07": "0, 1-4, ten-year groups 5-14 to 65-74, 75+",
+    "08": "0, 1-4, ten-year groups 5-14 to 55-64, 65+",
+    "09": "no breakdown by age",
+}
+# Infant deaths by age in days (IM_Deaths1 to IM_Deaths4) for the infant formats in Annex 1.
+INFANT_FORMATS = {
+    "01": "0 day, 1-6 days, 7-27 days, 28-364 days",
+    "02": "0-6 days, 7-27 days, 28-364 days",
+    "08": "0-364 days in one group, no breakdown",
+    "09": "no data",
+}
+
+
+def file_for_year(year: int) -> str:
+    """Name of the ICD-10 part that holds ``year``."""
+    for name, first, last in ICD10_PARTS:
+        if (first is None or year >= first) and (last is None or year <= last):
+            return name
+    raise SourceError(f"No ICD-10 file covers {year}.")
+
+
+def country_codes() -> dict[str, dict[str, str]]:
+    """ISO3 to WHO Mortality Database country code mapping shipped with the package."""
+    text = resources.files("who_europe_mcp").joinpath("data/wmd_countries.json").read_text(encoding="utf-8")
+    return json.loads(text)["countries"]
+
+
+def resolve_country(country: str) -> tuple[str, str, str]:
+    """Return (iso3, wmd_code, wmd_name) for an ISO3 code or a numeric WHO Mortality Database code."""
+    code = country.strip().upper()
+    mapping = country_codes()
+    if code in mapping:
+        return code, mapping[code]["wmd_code"], mapping[code]["wmd_name"]
+    for iso3, entry in mapping.items():
+        if entry["wmd_code"] == code:
+            return iso3, code, entry["wmd_name"]
+    raise SourceError(
+        f"Unknown country {country!r}. Use an ISO3 code of a WHO European Region country (for example KAZ) "
+        "or a numeric WHO Mortality Database country code."
+    )
+
+
+@dataclass
+class Row:
+    """One national row of a raw file, reduced to the fields this server uses."""
+
+    year: int
+    icd_list: str
+    cause: str
+    sex: str
+    age_format: str
+    infant_format: str
+    deaths: list[int | None]
+    infant_deaths: list[int | None] = field(default_factory=list)
+
+    def to_json(self) -> list[Any]:
+        return [
+            self.year,
+            self.icd_list,
+            self.cause,
+            self.sex,
+            self.age_format,
+            self.infant_format,
+            self.deaths,
+            self.infant_deaths,
+        ]
+
+    @classmethod
+    def from_json(cls, value: list[Any]) -> Row:
+        return cls(*value)
+
+
+def _int(value: str) -> int | None:
+    value = value.strip()
+    if not value:
+        return None
+    try:
+        return int(float(value))
+    except ValueError:
+        return None
+
+
+class MortalityFiles:
+    """Downloads raw files into the cache and serves per-country extracts."""
+
+    def __init__(self, http: HttpClient | None = None, base_url: str = WMD_BASE) -> None:
+        self.http = http or HttpClient(timeout=300.0)
+        self.base_url = base_url
+
+    def _dir(self) -> Path:
+        path = _cache.cache_dir() / "who-mortality-database"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def url(self, name: str) -> str:
+        """Download URL of a raw file."""
+        return f"{self.base_url}{name}.zip"
+
+    async def download(self, name: str) -> dict[str, Any]:
+        """Make sure ``name`` is in the cache and return its metadata (URL, Last-Modified, size, download time)."""
+        folder = self._dir()
+        meta_path = folder / f"{name}.json"
+        zip_path = folder / f"{name}.zip"
+        if meta_path.exists() and zip_path.exists():
+            meta = json.loads(meta_path.read_text())
+            if time.time() - meta.get("downloaded_epoch", 0) < REFRESH_SECONDS:
+                return meta
+        response = await self.http.get(self.url(name))
+        tmp = zip_path.with_suffix(".tmp")
+        tmp.write_bytes(response.content)
+        tmp.replace(zip_path)
+        meta = {
+            "file": f"{name}.zip",
+            "url": self.url(name),
+            "last_modified": response.headers.get("last-modified"),
+            "etag": response.headers.get("etag"),
+            "bytes": len(response.content),
+            "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "downloaded_epoch": time.time(),
+        }
+        meta_path.write_text(json.dumps(meta))
+        return meta
+
+    async def rows(self, name: str, wmd_code: str) -> tuple[list[Row], dict[str, Any]]:
+        """All national rows of one country in one raw file, with the file's metadata."""
+        meta = await self.download(name)
+        extract = self._dir() / f"{name}.{wmd_code}.json"
+        stamp = f"{EXTRACT_VERSION}|{meta.get('etag')}|{meta.get('last_modified')}|{meta.get('bytes')}"
+        if extract.exists():
+            cached = json.loads(extract.read_text())
+            if cached.get("stamp") == stamp:
+                return [Row.from_json(r) for r in cached["rows"]], meta
+        rows = self._parse(self._dir() / f"{name}.zip", wmd_code)
+        extract.write_text(json.dumps({"stamp": stamp, "rows": [r.to_json() for r in rows]}))
+        return rows, meta
+
+    @staticmethod
+    def _parse(zip_path: Path, wmd_code: str) -> list[Row]:
+        rows: list[Row] = []
+        with zipfile.ZipFile(zip_path) as archive:
+            members = [m for m in archive.namelist() if not m.endswith("/")]
+            if len(members) != 1:
+                raise SourceError(f"{zip_path.name} holds {len(members)} files; expected one data file.")
+            with archive.open(members[0]) as raw:
+                reader = csv.DictReader(io.TextIOWrapper(raw, encoding="latin-1", newline=""))
+                for rec in reader:
+                    if rec.get("Country") != wmd_code or rec.get("Admin1") or rec.get("SubDiv"):
+                        continue
+                    rows.append(
+                        Row(
+                            year=int(rec["Year"]),
+                            icd_list=rec["List"].strip(),
+                            cause=rec["Cause"].strip(),
+                            sex=rec["Sex"].strip(),
+                            age_format=rec["Frmat"].strip().zfill(2),
+                            infant_format=(rec.get("IM_Frmat") or "").strip().zfill(2),
+                            deaths=[_int(rec.get(f"Deaths{n}", "")) for n in range(1, 27)],
+                            infant_deaths=[_int(rec.get(f"IM_Deaths{n}", "")) for n in range(1, 5)],
+                        )
+                    )
+        return rows
+
+
+_ICD10 = re.compile(r"^([A-Z])(\d{2})(\d?)$")
+_RANGE = re.compile(r"^([A-Z]\d{2}\d?)\s*-\s*([A-Z]\d{2}\d?)$")
+
+
+def _icd_key(code: str) -> tuple[str, int] | None:
+    match = _ICD10.match(code)
+    if not match:
+        return None
+    return match.group(1), int(match.group(2))
+
+
+def icd10_matcher(spec: str):
+    """Return a predicate that tells whether a detailed ICD-10 code falls within ``spec``.
+
+    ``spec`` is a comma-separated list of codes or ranges at the three- or four-character level, such as "I20-I25",
+    "C00-C97,D00-D48", "I21" or "I219". Ranges compare the three-character category.
+    """
+    parts = [p.strip().upper().replace(".", "") for p in spec.split(",") if p.strip()]
+    tests = []
+    for part in parts:
+        match = _RANGE.match(part)
+        if match:
+            lo, hi = _icd_key(match.group(1)), _icd_key(match.group(2))
+            if lo is None or hi is None or lo > hi:
+                raise SourceError(f"Cannot read the ICD-10 range {part!r}.")
+            tests.append(lambda key, code, lo=lo, hi=hi: key is not None and lo <= key <= hi)
+        elif _ICD10.match(part):
+            tests.append(lambda key, code, part=part: code.startswith(part))
+        else:
+            raise SourceError(
+                f"Cannot read the cause {part!r}. Use ICD-10 codes or ranges such as I21, I20-I25 or C00-C97, "
+                "'all', or a list-specific code such as 101:1067."
+            )
+
+    def predicate(code: str) -> bool:
+        key = _icd_key(code)
+        return any(test(key, code) for test in tests)
+
+    return predicate
+
+
+LIST_PREFERENCE = ["104", "103", "101", "UE1", "09B", "09A", "09N"]
+DETAILED_LISTS = {"103", "104"}
+
+
+def _label(start: int, end: int | None) -> str:
+    if end is None:
+        return f"{start}+"
+    return str(start) if start == end else f"{start}-{end}"
+
+
+def choose_list(rows: list[Row]) -> str:
+    """The most detailed cause list present in ``rows``."""
+    lists = {r.icd_list for r in rows}
+    for name in LIST_PREFERENCE:
+        if name in lists:
+            return name
+    return sorted(lists)[0]
+
+
+def select_cause(rows: list[Row], icd_list: str, cause: str) -> tuple[list[Row], str]:
+    """Rows of ``icd_list`` that match ``cause``; returns them with a description of the match."""
+    spec = cause.strip()
+    in_list = [r for r in rows if r.icd_list == icd_list]
+    if spec.lower() in ("all", "all causes", "*"):
+        code = ALL_CAUSES.get(icd_list)
+        if code is None:
+            raise SourceError(f"No all-causes code is known for cause list {icd_list}.")
+        return [r for r in in_list if r.cause == code], f"all causes (code {code} of list {icd_list})"
+    if ":" in spec:
+        wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
+        if wanted_list != icd_list:
+            raise SourceError(
+                f"This country-year uses cause list {icd_list}, so a code from list {wanted_list} cannot match."
+            )
+        return [r for r in in_list if r.cause.upper() == code], f"code {code} of list {icd_list}"
+    if icd_list not in DETAILED_LISTS:
+        raise SourceError(
+            f"This country-year reports causes in the condensed list {icd_list}, which has no detailed ICD-10 codes. "
+            f"Ask for 'all', or for a code of that list written as {icd_list}:<code> "
+            f"(list_mortality_causes shows the codes present)."
+        )
+    matches = icd10_matcher(spec)
+    selected = [r for r in in_list if r.cause != "AAA" and matches(r.cause)]
+    return selected, f"ICD-10 {spec.upper()} in list {icd_list}"
+
+
+def _groups_for(row: Row) -> list[tuple[int, int | None, int]]:
+    layout = AGE_FORMATS.get(row.age_format)
+    if layout is None:
+        raise SourceError(f"Unknown age format {row.age_format!r} in the raw file.")
+    return [(start, end, row.deaths[n - 1] or 0) for n, start, end in layout]
+
+
+def aggregate_by_age(rows: list[Row]) -> dict[str, Any]:
+    """Sum deaths by age group across rows, merging to the coarsest common grouping when formats differ."""
+    total = sum(r.deaths[0] or 0 for r in rows)
+    unspecified = sum(r.deaths[25] or 0 for r in rows)
+    formats = sorted({r.age_format for r in rows})
+    per_row = [_groups_for(r) for r in rows]
+    if any(not g for g in per_row):
+        return {
+            "age_groups": [],
+            "total": total,
+            "unspecified_age": unspecified,
+            "age_formats": formats,
+            "merged": False,
+            "infant": None,
+        }
+    starts = set.intersection(*({s for s, _, _ in groups} for groups in per_row))
+    ordered = sorted(starts)
+    bounds = {s: (ordered[i + 1] - 1 if i + 1 < len(ordered) else None) for i, s in enumerate(ordered)}
+    sums = dict.fromkeys(ordered, 0)
+    for groups in per_row:
+        for start, _end, deaths in groups:
+            key = max(s for s in ordered if s <= start)
+            sums[key] += deaths
+    age_groups = [
+        {"age_group": _label(s, bounds[s]), "age_start": s, "age_end": bounds[s], "deaths": sums[s]} for s in ordered
+    ]
+    return {
+        "age_groups": age_groups,
+        "total": total,
+        "unspecified_age": unspecified,
+        "age_formats": formats,
+        "merged": len({tuple(s for s, _, _ in g) for g in per_row}) > 1,
+        "infant": infant_split(rows),
+    }
+
+
+def infant_split(rows: list[Row]) -> dict[str, Any] | None:
+    """Neonatal (0-27 days) and postneonatal (28-364 days) deaths, when every row reports infant deaths by age."""
+    if not rows or any(r.infant_format not in ("01", "02") for r in rows):
+        return None
+    if all(all(v is None for v in r.infant_deaths) for r in rows):
+        return None
+    neonatal = sum(sum(v or 0 for v in r.infant_deaths[:3]) for r in rows)
+    postneonatal = sum((r.infant_deaths[3] or 0) for r in rows)
+    infant_total = sum((r.deaths[1] or 0) for r in rows)
+    return {
+        "neonatal": neonatal,
+        "postneonatal": postneonatal,
+        "age_0_deaths": infant_total,
+        "consistent": neonatal + postneonatal == infant_total,
+    }
