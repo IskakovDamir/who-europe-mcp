@@ -10,20 +10,20 @@ An MCP server that gives AI agents two WHO mortality sources and a years-of-life
 
 The server was built with Central Asia in mind (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan and Uzbekistan), and it works for every country in the WHO European Region. It calls WHO directly, needs no API key, and every response carries a `source` block with the data set, the request URL, the data version, the retrieval time, the citation and the conditions of use.
 
-Status: early development. The package is not on PyPI yet, so the commands below install it from GitHub.
+Status: version 0.1.0 is on [PyPI](https://pypi.org/project/who-europe-mcp/) (released 2026-12-08). The project is young; please report problems as GitHub issues.
 
 ## Install
 
 With [uv](https://docs.astral.sh/uv/), no separate install step is needed:
 
 ```bash
-uvx --from git+https://github.com/IskakovDamir/who-europe-mcp who-europe-mcp
+uvx who-europe-mcp
 ```
 
 With pip, in a virtual environment with Python 3.11 or newer:
 
 ```bash
-pip install git+https://github.com/IskakovDamir/who-europe-mcp
+pip install who-europe-mcp
 who-europe-mcp
 ```
 
@@ -38,7 +38,7 @@ Claude Desktop: add this to `claude_desktop_config.json` (Settings, Developer, E
   "mcpServers": {
     "who-europe": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/IskakovDamir/who-europe-mcp", "who-europe-mcp"]
+      "args": ["who-europe-mcp"]
     }
   }
 }
@@ -47,7 +47,7 @@ Claude Desktop: add this to `claude_desktop_config.json` (Settings, Developer, E
 Claude Code:
 
 ```bash
-claude mcp add who-europe -- uvx --from git+https://github.com/IskakovDamir/who-europe-mcp who-europe-mcp
+claude mcp add who-europe -- uvx who-europe-mcp
 ```
 
 Cursor: put the same `mcpServers` block as for Claude Desktop into `.cursor/mcp.json` in your project, or into `~/.cursor/mcp.json` for all projects.
