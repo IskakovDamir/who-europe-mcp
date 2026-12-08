@@ -1,0 +1,151 @@
+"""Tests for the YLL calculator. Life table values here are invented; no real reference values ship in this repo."""
+
+import httpx
+import pytest
+
+from who_europe_mcp import _yll
+from who_europe_mcp._http import HttpClient, SourceError
+
+LABELS = _yll.GHE_LABELS
+# Invented, strictly decreasing values laid out like Table 2.1 (six numeric columns, WHO GHE last).
+FAKE_GHE = dict(zip(LABELS, [90.0, 89.5, 88.0] + [85.0 - 5 * i for i in range(16)] + [4.0], strict=True))
+
+
+def fake_table_text(comma_label="75-79"):
+    lines = ["Some text", "Table 2.1 Standard loss functions used in Global Burden of Disease studies and for", "x"]
+    for label in LABELS:
+        value = f"{FAKE_GHE[label]:.2f}"
+        if label == comma_label:
+            value = value.replace(".", ",")
+        lines.append(f"{label} 1.00 2.00 3.00 4.00 5.00 {value} ")
+    lines.append("2.3 Age weighting and time discounting")
+    return "\n".join(lines)
+
+
+def ghe_table():
+    return _yll.LifeTable(name="who_ghe", citation="c", obtained_from="test", group_values=dict(FAKE_GHE))
+
+
+def test_parse_reads_last_column_and_reports_comma():
+    values, corrections = _yll.parse_ghe_table(fake_table_text())
+    assert values == FAKE_GHE
+    assert corrections == ['The PDF prints the 75-79 value as "15,00"; it is read as 15.00.']
+
+
+def test_parse_rejects_missing_or_inconsistent_tables():
+    with pytest.raises(SourceError, match="not found"):
+        _yll.parse_ghe_table("no table here")
+    broken = fake_table_text().replace("85+ 1.00 2.00 3.00 4.00 5.00 4.00", "85+ 1.00 2.00 3.00 4.00 5.00 99.00")
+    with pytest.raises(SourceError, match="do not decrease"):
+        _yll.parse_ghe_table(broken)
+
+
+def test_compute_with_group_values():
+    groups = [
+        _yll.AgeGroup(0, 0, 10),
+        _yll.AgeGroup(1, 4, 2),
+        _yll.AgeGroup(50, 54, 4),
+        _yll.AgeGroup(85, 89, 1),
+        _yll.AgeGroup(95, None, 1),
+    ]
+    infant = {"neonatal": 6, "postneonatal": 4, "age_0_deaths": 10, "consistent": True}
+    result = _yll.compute(ghe_table(), groups, infant=infant)
+    by_age = {r["age_group"]: r for r in result["by_age"]}
+    assert by_age["0"]["yll"] == 6 * 90.0 + 4 * 89.5
+    assert by_age["1-4"]["yll"] == 2 * 88.0
+    assert by_age["50-54"]["yll"] == 4 * FAKE_GHE["50-54"]
+    assert by_age["85-89"]["loss_per_death"] == by_age["95+"]["loss_per_death"] == 4.0
+    assert result["yll_total"] == round(sum(r["yll"] for r in result["by_age"]), 2)
+
+
+def test_unspecified_age_redistribution_and_exclusion():
+    groups = [_yll.AgeGroup(50, 54, 3), _yll.AgeGroup(60, 64, 1)]
+    spread = _yll.compute(ghe_table(), groups, unspecified_age_deaths=4)
+    assert spread["deaths_used"] == 8
+    assert spread["yll_total"] == round(6 * FAKE_GHE["50-54"] + 2 * FAKE_GHE["60-64"], 2)
+    left_out = _yll.compute(ghe_table(), groups, unspecified_age_deaths=4, unspecified_age="exclude")
+    assert left_out["deaths_used"] == 4
+
+
+def test_age_zero_without_split_and_ten_year_groups():
+    result = _yll.compute(ghe_table(), [_yll.AgeGroup(0, 0, 2), _yll.AgeGroup(5, 14, 1)])
+    by_age = {r["age_group"]: r for r in result["by_age"]}
+    assert by_age["0"]["loss_per_death"] == (90.0 + 89.5) / 2
+    assert by_age["5-14"]["loss_per_death"] == (FAKE_GHE["5-9"] + FAKE_GHE["10-14"]) / 2
+    assert "approximation" in by_age["5-14"]["method"]
+
+
+def test_wide_open_group_is_refused():
+    with pytest.raises(SourceError, match="finer age groups"):
+        _yll.compute(ghe_table(), [_yll.AgeGroup(75, None, 3)])
+
+
+def test_exact_age_tables_use_midpoints():
+    table = _yll.custom_table([{"age": 0, "life_expectancy": 80}, {"age": 100, "life_expectancy": 0}], "test table")
+    result = _yll.compute(table, [_yll.AgeGroup(50, 54, 1), _yll.AgeGroup(90, None, 1), _yll.AgeGroup(0, 0, 1)])
+    by_age = {r["age_group"]: r["loss_per_death"] for r in result["by_age"]}
+    assert by_age["50-54"] == pytest.approx(80 * (1 - 52.5 / 100))
+    assert by_age["90+"] == pytest.approx(80 * (1 - 92.5 / 100))
+    assert by_age["0"] == 80
+
+
+def test_gbd_style_csv(tmp_path):
+    path = tmp_path / "tmrlt.csv"
+    path.write_text("age_group_name,val\n<1 year,90\n1 to 4,89\n5 to 9,85\n95 plus,3\n")
+    table = _yll.load_life_table_csv(str(path))
+    assert table.exact_ages == [(0.0, 90.0), (1.0, 89.0), (5.0, 85.0), (95.0, 3.0)]
+    assert "sha256" in table.obtained_from
+    bad = tmp_path / "bad.csv"
+    bad.write_text("x,y\n1,2\n")
+    with pytest.raises(SourceError, match="age column"):
+        _yll.load_life_table_csv(str(bad))
+
+
+async def test_who_ghe_loader_downloads_once_and_flags_a_changed_pdf(monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        return httpx.Response(200, content=b"%PDF-not-the-checked-version")
+
+    monkeypatch.setattr(_yll, "_pdf_text", lambda data: fake_table_text())
+    http = HttpClient(transport=httpx.MockTransport(handler), backoff=0)
+    first = await _yll.load_who_ghe(http)
+    second = await _yll.load_who_ghe(http)
+    assert len(calls) == 1
+    assert first.group_values == second.group_values == FAKE_GHE
+    assert any("differs from the version this server was checked against" in n for n in first.notes)
+
+
+async def test_tool_with_supplied_deaths_and_custom_table(call_tool):
+    args = {
+        "deaths": [{"age_group": "50-54", "deaths": 2}, {"age_group": "85+", "deaths": 1}],
+        "life_table": "custom",
+        "custom_life_table": [{"age": 0, "life_expectancy": 80}, {"age": 100, "life_expectancy": 0}],
+        "custom_citation": "Invented table for a test",
+    }
+    data = (await call_tool("compute_years_of_life_lost", args)).structured_content
+    assert data["life_table"]["citation"] == "Invented table for a test"
+    assert data["deaths_source"] == "deaths supplied in the tool call"
+    assert data["yll_total"] == pytest.approx(2 * 38 + 80 * (1 - 87.5 / 100), abs=0.01)
+
+
+async def test_gbd_without_a_file_explains_how_to_get_it(call_tool, monkeypatch):
+    monkeypatch.delenv("WHO_EUROPE_MCP_GBD_LIFE_TABLE", raising=False)
+    result = await call_tool(
+        "compute_years_of_life_lost", {"deaths": [{"age_group": "1-4", "deaths": 1}], "life_table": "gbd"}
+    )
+    assert result.is_error and "IHME" in result.content[0].text
+
+
+async def test_overlapping_groups_are_refused(call_tool, monkeypatch):
+    monkeypatch.setattr(_yll, "_pdf_text", lambda data: fake_table_text())
+    result = await call_tool(
+        "compute_years_of_life_lost",
+        {
+            "deaths": [{"age_group": "50-59", "deaths": 1}, {"age_group": "55-59", "deaths": 1}],
+            "life_table": "custom",
+            "custom_life_table": [{"age": 0, "life_expectancy": 80}, {"age": 100, "life_expectancy": 0}],
+        },
+    )
+    assert result.is_error and "overlap" in result.content[0].text
