@@ -14,3 +14,14 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "live" in item.keywords:
             item.add_marker(skip_live)
+
+
+@pytest.fixture(autouse=True)
+def isolated_cache(tmp_path, monkeypatch):
+    """Point the cache at a fresh directory for every test and reset the shared API client."""
+    from who_europe_mcp import _api
+
+    monkeypatch.setenv("WHO_EUROPE_MCP_CACHE_DIR", str(tmp_path / "cache"))
+    _api.use_api(None)
+    yield tmp_path / "cache"
+    _api.use_api(None)
