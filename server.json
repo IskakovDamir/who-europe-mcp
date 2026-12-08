@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.IskakovDamir/who-europe-mcp",
+  "title": "WHO/Europe and WHO Mortality Database",
+  "description": "WHO/Europe health statistics and WHO Mortality Database deaths by cause and age, with YLL",
+  "repository": {
+    "url": "https://github.com/IskakovDamir/who-europe-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "who-europe-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

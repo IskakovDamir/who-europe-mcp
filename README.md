@@ -1,5 +1,7 @@
 # who-europe-mcp
 
+<!-- mcp-name: io.github.IskakovDamir/who-europe-mcp -->
+
 An MCP server that gives AI agents two WHO mortality sources and a years-of-life-lost calculator:
 
 - the WHO/Europe Data Warehouse API (European Health for All database, European mortality database and 20 other data sets for the 53 countries of the WHO European Region);
