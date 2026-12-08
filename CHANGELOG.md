@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 0.1.2
+
+- `compute_years_of_life_lost` now returns a `source` block like every other tool: the deaths source (WHO Mortality Database files with their dates, request URL, retrieval time and terms, or a note that the caller supplied the deaths), the life table with its citation and where it was read, one combined citation, and the caveats. WHO's under-registration caveat for Central Asian countries now travels with the deaths into the YLL answer, and a caveat states that the YLL are computed by the server and are not a WHO publication.
+- `deaths_source` stays in the answer for callers of 0.1.x and will be removed in 0.2.0; read `source` instead.
+
 ## 0.1.1
 
 - The package description on PyPI now gives the PyPI install commands; version 0.1.0 still showed the earlier text saying that the package was not on PyPI yet. No change to the code.
