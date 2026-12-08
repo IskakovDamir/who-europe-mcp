@@ -61,3 +61,21 @@ async def test_compare_countries_uses_latest_earlier_year(who_api, call_tool):
     values = [e["value"] for e in data["ranking"]]
     assert values == sorted(values, reverse=True)
     assert data["without_data"] == []
+
+
+# Values read by hand from the gateway website on 2026-12-08: Indicators Explorer, "Deaths(#), All causes",
+# table view, sex "All" (https://gateway.euro.who.int/en/hfa-explorer/). These are the acceptance spot checks.
+GATEWAY_SPOT_CHECKS = {
+    ("KAZ", 2019): 133128,
+    ("KGZ", 2019): 33295,
+    ("TJK", 2019): 33461,
+    ("UZB", 2019): 154569,
+    ("TKM", 2015): 32247,
+}
+
+
+async def test_values_match_the_gateway_website(who_api, call_tool):
+    data = (await call_tool("get_measure_data", ARGS_98)).structured_content
+    rows = {(r["country"], r["year"]): r["value"] for r in data["rows"] if r["sex"] == "ALL"}
+    for cell, expected in GATEWAY_SPOT_CHECKS.items():
+        assert rows[cell] == expected, cell
