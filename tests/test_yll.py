@@ -137,6 +137,12 @@ async def test_tool_with_supplied_deaths_and_custom_table(call_tool):
     assert data["life_table"]["citation"] == "Invented table for a test"
     assert data["deaths_source"] == "deaths supplied in the tool call"
     assert data["yll_total"] == pytest.approx(2 * 38 + 80 * (1 - 87.5 / 100), abs=0.01)
+    source = data["source"]
+    assert source["dataset"] == "Years of life lost from deaths supplied in the tool call with the custom life table"
+    assert source["citation"] == "Deaths supplied by the caller in the tool call. Life table: Invented table for a test"
+    assert source["files"] == [] and source["request_url"] is None
+    assert source["life_table"]["obtained_from"] == "supplied in the tool call"
+    assert "WHO does not publish these years of life lost" in source["caveats"][-1]
 
 
 async def test_gbd_without_a_file_explains_how_to_get_it(call_tool, monkeypatch):

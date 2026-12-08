@@ -94,6 +94,8 @@ YLL are computed as the number of deaths in each age group times a standard rema
 
 The calculator is tested against a published table: Table 1 of Martinez et al., "Reflection on modern methods: years of life lost due to premature mortality", Int J Epidemiol 2019;48(4):1367-1376 (CC BY 4.0). Given that table's deaths and standard life expectancy, the server reproduces every printed YLL value within the rounding of the printed numbers (the total of 85,113,383 comes out 44 years lower).
 
+The `source` block of a YLL answer joins its two inputs: the deaths (the WHO Mortality Database files with their dates, or a note that you supplied the deaths) and the life table with its citation, followed by one combined citation and the caveats of both.
+
 With `who_ghe`, age 0 uses separate neonatal and postneonatal values when the country reports infant deaths by age in days, and all groups from 85 upward use the 85+ value. Open age groups that start below 85 (such as 75+) are refused, since the loss function needs finer groups there. Deaths of unspecified age are spread across age groups in proportion to deaths of known age unless you pass `unspecified_age="exclude"`.
 
 ## Data sources, licences and citation

@@ -272,6 +272,19 @@ async def test_yll_from_registered_deaths(wmd_files, call_tool, monkeypatch):
     assert by_age["50-54"]["yll"] == pytest.approx(10 * factor * values["50-54"], abs=1e-3)
     assert by_age["95+"]["loss_per_death"] == 4.0
     assert data["deaths_source"]["dataset"] == "WHO Mortality Database (raw data files)"
+    source = data["source"]
+    assert source["dataset"] == (
+        "Years of life lost from WHO Mortality Database (raw data files) with the who_ghe life table"
+    )
+    assert source["files"] == data["deaths_source"]["files"] and source["files"]
+    assert source["request_url"] == data["deaths_source"]["request_url"]
+    assert source["retrieved_at"] == data["deaths_source"]["retrieved_at"]
+    assert source["terms"] == data["deaths_source"]["terms"]
+    assert source["citation"].startswith(data["deaths_source"]["citation"])
+    assert source["citation"].endswith("Life table: invented")
+    # Kazakhstan's under-registration caveat travels with the deaths into the YLL answer.
+    assert any("under-registration" in c for c in source["caveats"])
+    assert "WHO does not publish these years of life lost" in source["caveats"][-1]
 
 
 async def test_a_cause_without_deaths_returns_zero(wmd_files, call_tool):

@@ -82,6 +82,36 @@ REGISTRATION_CAVEAT = (
 )
 
 
+YLL_CAVEAT = (
+    "WHO does not publish these years of life lost. The server computes them from the deaths and the life table "
+    "named in this block, undiscounted and without age weighting."
+)
+
+
+def yll_source(*, deaths: dict[str, Any] | None, life_table: dict[str, Any], computed_at: str) -> dict[str, Any]:
+    """Build the ``source`` block for a years-of-life-lost answer, which joins a deaths source and a life table.
+
+    ``deaths`` is the ``source`` block of the deaths answer, or None when the caller supplied the deaths. The keys
+    shared with the other blocks (``dataset``, ``request_url``, ``files``, ``retrieved_at``, ``citation``,
+    ``caveats``) keep their meaning, so code that reads them works unchanged.
+    """
+    deaths = deaths or {}
+    deaths_set = deaths.get("dataset") or "deaths supplied in the tool call"
+    deaths_citation = deaths.get("citation") or "Deaths supplied by the caller in the tool call."
+    return {
+        "publisher": "Computed by who-europe-mcp from the deaths and the life table named here",
+        "dataset": f"Years of life lost from {deaths_set} with the {life_table['name']} life table",
+        "request_url": deaths.get("request_url"),
+        "files": deaths.get("files", []),
+        "life_table": {key: life_table[key] for key in ("name", "citation", "obtained_from")},
+        "retrieved_at": deaths.get("retrieved_at"),
+        "computed_at": computed_at,
+        "citation": f"{deaths_citation} Life table: {life_table['citation']}",
+        "terms": deaths.get("terms"),
+        "caveats": [*deaths.get("caveats", []), YLL_CAVEAT],
+    }
+
+
 def wmd_source(*, files: list[dict[str, Any]], retrieved_at: str, caveats: Iterable[str] = ()) -> dict[str, Any]:
     """Build the ``source`` block for answers computed from the WHO Mortality Database raw files."""
     names = ", ".join(f"{f['file']} (last modified {f.get('last_modified') or 'unknown'})" for f in files)

@@ -7,7 +7,7 @@ from typing import Any
 
 from who_europe_mcp import _yll
 from who_europe_mcp._http import SourceError
-from who_europe_mcp._source import utc_now
+from who_europe_mcp._source import utc_now, yll_source
 from who_europe_mcp.mcp import mcp
 from who_europe_mcp.tools._mortality import get_deaths_by_age
 
@@ -151,10 +151,17 @@ async def compute_years_of_life_lost(
     result = _yll.compute(
         table, groups, infant=infant, unspecified_age_deaths=unspecified, unspecified_age=unspecified_age
     )
+    life_table_info = table.describe()
     return {
         **({"query": query} if query else {}),
-        "life_table": table.describe(),
+        "life_table": life_table_info,
         **result,
         "computed_at": retrieved_at,
+        # Kept for callers of 0.1.x; "source" carries the same deaths source and will replace it in 0.2.0.
         "deaths_source": deaths_source,
+        "source": yll_source(
+            deaths=deaths_source if isinstance(deaths_source, dict) else None,
+            life_table=life_table_info,
+            computed_at=retrieved_at,
+        ),
     }
