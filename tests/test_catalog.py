@@ -1,8 +1,3 @@
-import pytest
-
-pytestmark = pytest.mark.asyncio
-
-
 async def test_list_datasets(who_api, call_tool):
     result = await call_tool("list_datasets")
     assert not result.is_error

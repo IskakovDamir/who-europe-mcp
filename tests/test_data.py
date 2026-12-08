@@ -1,7 +1,3 @@
-import pytest
-
-pytestmark = pytest.mark.asyncio
-
 ARGS_98 = {"measure_code": "HFAMDB_98", "countries": ["CARINFONET"], "years": "2013-2019"}
 
 
