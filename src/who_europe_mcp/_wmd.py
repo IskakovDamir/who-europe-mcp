@@ -297,8 +297,14 @@ def choose_list(rows: list[Row]) -> str:
     return sorted(lists)[0]
 
 
-def select_cause(rows: list[Row], icd_list: str, cause: str) -> tuple[list[Row], str]:
-    """Rows of ``icd_list`` that match ``cause``; returns them with a description of the match."""
+def select_cause(
+    rows: list[Row], icd_list: str, cause: str, list1: dict[str, dict[str, Any]] | None = None
+) -> tuple[list[Row], str]:
+    """Rows of ``icd_list`` that match ``cause``; returns them with a description of the match.
+
+    ``list1`` (names and ICD-10 ranges of cause list 101, from WHO's documentation) lets ICD-10 ranges be answered
+    for country-years that use the condensed list 101.
+    """
     spec = cause.strip()
     in_list = [r for r in rows if r.icd_list == icd_list]
     if spec.lower() in ("all", "all causes", "*"):
@@ -313,6 +319,19 @@ def select_cause(rows: list[Row], icd_list: str, cause: str) -> tuple[list[Row],
                 f"This country-year uses cause list {icd_list}, so a code from list {wanted_list} cannot match."
             )
         return [r for r in in_list if r.cause.upper() == code], f"code {code} of list {icd_list}"
+    if icd_list == "101" and list1 is not None:
+        from who_europe_mcp._wmd_docs import list1_cover
+
+        icd10_matcher(spec)  # validates the syntax with the usual message
+        chosen, absent, left_out = list1_cover(spec.upper(), list1, {r.cause for r in in_list})
+        described = ", ".join(f"{c} ({list1[c]['name']})" for c in chosen)
+        note = f"; codes absent from the data and counted as zero: {', '.join(absent)}" if absent else ""
+        if left_out:
+            note += (
+                f"; List 1 does not list {', '.join(left_out)} separately, so deaths coded there (if any) are only in "
+                "a wider aggregate and are not included"
+            )
+        return [r for r in in_list if r.cause in chosen], f"ICD-10 {spec.upper()} as list 101 codes {described}{note}"
     if icd_list not in DETAILED_LISTS:
         raise SourceError(
             f"This country-year reports causes in the condensed list {icd_list}, which has no detailed ICD-10 codes. "

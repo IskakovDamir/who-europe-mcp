@@ -155,16 +155,51 @@ async def test_infant_split_and_format_01(wmd_files, call_tool):
     assert uzb["cause"]["icd_list"] == "103"
 
 
-async def test_condensed_list_needs_list_codes(wmd_files, call_tool):
-    result = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005, "cause": "I20-I25"})
-    assert result.is_error and "condensed list 101" in result.content[0].text
+# Invented names in the documented layout; the real tables are read from WHO's documentation at run time.
+FAKE_LIST1 = {
+    "1000": {"name": "Everything", "icd10": ""},
+    "1064": {"name": "Circulatory group", "icd10": "I00-I99"},
+    "1067": {"name": "Heart group A", "icd10": "I20-I25"},
+    "1068": {"name": "Heart group B", "icd10": "I26-I51"},
+    "1071": {"name": "Circulatory rest", "icd10": "I00-I19, I52-I99"},
+}
+
+
+@pytest.fixture
+def fake_docs(monkeypatch):
+    from who_europe_mcp import _wmd_docs
+
+    async def fake_load(http=None):
+        return {
+            "101": FAKE_LIST1,
+            "09B": {"B27": {"name": "Invented BTL group", "icd9": "390-398"}},
+            "source": {"url": "https://example.test/docs.zip"},
+        }
+
+    monkeypatch.setattr(_wmd_docs, "load", fake_load)
+
+
+async def test_condensed_list_answers_ranges_it_can_build(wmd_files, fake_docs, call_tool):
     data = (
+        await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005, "cause": "I20-I25"})
+    ).structured_content
+    assert data["total"] == 2 and "1067 (Heart group A)" in data["cause"]["matched"]
+    refused = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005, "cause": "I21"})
+    assert refused.is_error and "ask for 101:1067" in refused.content[0].text
+    by_code = (
         await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005, "cause": "101:1067"})
     ).structured_content
-    assert data["total"] == 2 and data["age_groups"][-1]["age_group"] == "85+"
+    assert by_code["total"] == 2 and by_code["age_groups"][-1]["age_group"] == "85+"
     everything = (await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005})).structured_content
     assert everything["total"] == 10
     assert {"age_group": "1-4", "age_start": 1, "age_end": 4, "deaths": 2} in everything["age_groups"]
+
+
+async def test_condensed_list_codes_get_names(wmd_files, fake_docs, call_tool):
+    data = (await call_tool("list_mortality_causes", {"country": "KAZ", "year": 2005})).structured_content
+    by_code = {c["code"]: c for c in data["causes"]}
+    assert by_code["1067"]["name"] == "Heart group A" and by_code["1067"]["icd_codes"] == "I20-I25"
+    assert "example.test" in data["note"]
 
 
 async def test_icd9_years_come_from_the_icd9_file(wmd_files, call_tool):

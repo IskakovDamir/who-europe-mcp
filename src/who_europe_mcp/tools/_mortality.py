@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from who_europe_mcp import _wmd
+from who_europe_mcp import _wmd, _wmd_docs
 from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import mortality_caveats, utc_now, wmd_source
 from who_europe_mcp._util import year_ranges
@@ -67,8 +67,10 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     into your cache; later calls are fast.
 
     - ``country``: ISO3 code of a WHO European Region country, for example KAZ, KGZ, TJK, TKM or UZB.
-    - ``cause``: "all"; ICD-10 codes or ranges such as "I20-I25" or "C00-C97,D00-D48" (only where the country-year
-      uses detailed ICD-10 codes, list 103 or 104); or a code of the list in use, written "101:1067" or "09B:B27".
+    - ``cause``: "all"; ICD-10 codes or ranges such as "I20-I25" or "C00-C97,D00-D48"; or a code of the list in use,
+      written "101:1067" or "09B:B27". Where a country-year uses the condensed ICD-10 list 101, ranges are rebuilt from
+      its categories (read from WHO's documentation on your machine) and refused if the list cannot isolate them.
+      ICD-9 years (list 09B) need "all" or a 09B code.
     - ``sex``: MALE, FEMALE or ALL (ALL includes deaths with sex not stated).
 
     Age groups follow the country's reporting format (``age_format``). ``unspecified_age`` deaths are reported
@@ -81,15 +83,27 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     sexes = _sex_codes(sex)
     (iso3, code, name), rows, metas = await load_year(country, year)
     icd_list = _wmd.choose_list(rows)
-    selected, description = _wmd.select_cause(rows, icd_list, cause)
+    list1 = None
+    spec = cause.strip().lower()
+    if icd_list == "101" and spec not in ("all", "all causes", "*") and ":" not in spec:
+        list1 = (await _wmd_docs.load(get_files().http))["101"]
+    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1)
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
     all_rows, _ = _wmd.select_cause(rows, icd_list, "all")
     all_total = sum(r.deaths[0] or 0 for r in all_rows if r.sex in sexes)
     ill_defined = None
-    if icd_list in _wmd.DETAILED_LISTS and all_total:
-        r_rows = [r for r in rows if r.icd_list == icd_list and r.cause.startswith("R") and r.sex in sexes]
-        ill_defined = round(sum(r.deaths[0] or 0 for r in r_rows) / all_total, 4)
+    if icd_list in _wmd.DETAILED_LISTS or icd_list == "101":
+        # R00-R99: detailed codes starting with R, or code 1094 of the condensed list 101.
+        r_rows = [
+            r
+            for r in rows
+            if r.icd_list == icd_list
+            and r.sex in sexes
+            and (r.cause == "1094" if icd_list == "101" else r.cause.startswith("R"))
+        ]
+        if all_total:
+            ill_defined = round(sum(r.deaths[0] or 0 for r in r_rows) / all_total, 4)
     codes = Counter()
     for r in selected:
         codes[r.cause] += r.deaths[0] or 0
@@ -152,6 +166,25 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
         if r.icd_list == icd_list and (not prefix or r.cause.upper().startswith(prefix.strip().upper())):
             totals[r.cause] += r.deaths[0] or 0
     ranked = totals.most_common()
+    names: dict[str, dict[str, Any]] = {}
+    note = "Codes in lists 103 and 104 are ICD-10 codes; their names are in the ICD-10 itself."
+    if icd_list in ("101", "09B"):
+        docs = await _wmd_docs.load(get_files().http)
+        names = docs.get(icd_list, {})
+        note = (
+            f"Names and ICD ranges of list {icd_list} were read from WHO's documentation for the WHO Mortality "
+            f"Database ({docs['source']['url']}) on this machine."
+        )
+
+    def describe(code: str, deaths: int) -> dict[str, Any]:
+        entry = {"code": code, "deaths": deaths}
+        if code in names:
+            entry["name"] = names[code]["name"]
+            ranges = names[code].get("icd10") or names[code].get("icd9")
+            if ranges:
+                entry["icd_codes"] = ranges
+        return entry
+
     return {
         "country": {"iso3": iso3, "wmd_code": code, "name": name},
         "year": int(year),
@@ -160,8 +193,7 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
         "all_causes_code": _wmd.ALL_CAUSES.get(icd_list),
         "total_codes": len(ranked),
         "returned": min(limit, len(ranked)),
-        "causes": [{"code": c, "deaths": d} for c, d in ranked[:limit]],
-        "note": "Code names are not included yet; see the ICD-10 or the list tables in the WHO Mortality Database "
-        "documentation.",
+        "causes": [describe(c, d) for c, d in ranked[:limit]],
+        "note": note,
         "source": wmd_source(files=metas, retrieved_at=retrieved_at),
     }

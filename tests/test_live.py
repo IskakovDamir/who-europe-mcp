@@ -37,3 +37,12 @@ async def test_who_ghe_table_reads_from_the_real_pdf():
     assert list(table.group_values) == _yll.GHE_LABELS
     assert any("75-79" in note for note in table.notes)
     assert table.obtained_from.endswith(f"sha256 {_yll.GHE_PDF_SHA256})")
+
+
+async def test_condensed_list_range_for_turkmenistan(call_tool):
+    data = (
+        await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2013, "cause": "I20-I25", "sex": "MALE"})
+    ).structured_content
+    assert data["cause"]["icd_list"] == "101"
+    assert "1067" in data["cause"]["matched"]
+    assert data["total"] > 0 and data["ill_defined_share"] is not None
