@@ -15,11 +15,15 @@ authors = [
   { name = "Damir Iskakov" },
 ]
 requires-python = ">=3.11"
+keywords = [ "mcp", "who", "mortality", "years of life lost", "public health", "central asia", "epidemiology" ]
 classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "Intended Audience :: Science/Research",
 ]
 dependencies = [
   "click>=8.1",
@@ -55,6 +59,7 @@ optional-dependencies.test = [
 ]
 # https://docs.pypi.org/project_metadata/#project-urls
 urls.Homepage = "https://github.com/IskakovDamir/who-europe-mcp"
+urls.Issues = "https://github.com/IskakovDamir/who-europe-mcp/issues"
 urls.Source = "https://github.com/IskakovDamir/who-europe-mcp"
 
 scripts.who-europe-mcp = "who_europe_mcp.main:run_app"
