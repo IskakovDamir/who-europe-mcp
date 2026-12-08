@@ -2,6 +2,10 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 0.1.1
+
+- The package description on PyPI now gives the PyPI install commands; version 0.1.0 still showed the earlier text saying that the package was not on PyPI yet. No change to the code.
+
 ## 0.1.0 (first release)
 
 - Tools on the WHO/Europe data warehouse API (European Health for All database, European mortality database and the other WHO/Europe data sets): `list_datasets`, `search_measures`, `get_measure_metadata`, `get_measure_data`, `compare_countries` and `list_countries`, with explicit coverage and gaps in every answer.

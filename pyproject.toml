@@ -4,7 +4,7 @@ requires = [ "hatchling" ]
 
 [project]
 name = "who-europe-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "MCP server for the WHO/Europe Data Warehouse and the WHO Mortality Database, with a years-of-life-lost calculator"
 readme = "README.md"
 license = { file = "LICENSE" }
