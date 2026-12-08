@@ -163,14 +163,16 @@ def load_life_table_csv(path: str, *, name: str = "gbd", citation: str = GBD_CIT
 
     The file needs one column with the age (a number such as 0, 1, 5, or text such as "<1 year" or "95 plus") and one
     with life expectancy. Recognised column names: age, age_group_name, age_group, age_start, precise_age for the
-    age, and life_expectancy, ex, val, mean, value for life expectancy (case does not matter).
+    age, and life_expectancy, ex, val, mean, value for life expectancy (case does not matter, and a space or hyphen
+    counts as an underscore, so IHME's GBD 2023 header "Age,Life Expectancy" is read as it is).
     """
     file = Path(path).expanduser()
     if not file.is_file():
         raise SourceError(f"Life table file {str(file)!r} does not exist.")
     with file.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        columns = {c.lower().strip(): c for c in reader.fieldnames or []}
+        # IHME's GBD 2023 file is headed "Age,Life Expectancy", so spaces and hyphens count as underscores.
+        columns = {re.sub(r"[\s-]+", "_", c.strip().lower()): c for c in reader.fieldnames or []}
         age_col = next(
             (columns[c] for c in ("precise_age", "age_start", "age", "age_group_name", "age_group") if c in columns),
             None,

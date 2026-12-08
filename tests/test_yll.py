@@ -101,6 +101,15 @@ def test_gbd_style_csv(tmp_path):
         _yll.load_life_table_csv(str(bad))
 
 
+def test_ihme_gbd_2023_tmrlt_header(tmp_path):
+    # Header and layout of IHME_GBD_2023_DEMOGRAPHICS_1950_2023_TMRLT_Y2025M06D09.CSV as published on GHDx
+    # (checked 2026-12-08); the values here are invented, since IHME's file may not be redistributed.
+    path = tmp_path / "IHME_TMRLT.CSV"
+    path.write_text("Age,Life Expectancy\n0,90.5\n1,89.5\n5,85.5\n110,4.5\n")
+    table = _yll.load_life_table_csv(str(path))
+    assert table.exact_ages == [(0.0, 90.5), (1.0, 89.5), (5.0, 85.5), (110.0, 4.5)]
+
+
 async def test_who_ghe_loader_downloads_once_and_flags_a_changed_pdf(monkeypatch):
     calls = []
 
