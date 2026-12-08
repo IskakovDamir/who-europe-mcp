@@ -88,7 +88,8 @@ async def compute_years_of_life_lost(
       methods report. The table is read from WHO's PDF on your machine; no values ship with this server.
     - "gbd": the GBD reference life table, read from a CSV you download from IHME yourself (``life_table_path`` or
       the WHO_EUROPE_MCP_GBD_LIFE_TABLE variable), since IHME does not allow redistribution.
-    - "custom": ``custom_life_table`` rows {"age": exact age, "life_expectancy": years}, cited with ``custom_citation``.
+    - "custom": ``custom_life_table`` rows, either {"age": exact age, "life_expectancy": years} or
+      {"age_group": "45-49", "loss_per_death": years} matching your deaths' age groups, cited with ``custom_citation``.
 
     With "who_ghe", age 0 is valued with separate neonatal and postneonatal values when the data split infant deaths,
     and groups at 85 and above use the 85+ value. With life expectancy by exact age, closed groups use the midpoint

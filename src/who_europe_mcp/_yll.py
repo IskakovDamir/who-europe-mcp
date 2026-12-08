@@ -47,11 +47,17 @@ class LifeTable:
     obtained_from: str
     group_values: dict[str, float] = field(default_factory=dict)
     exact_ages: list[tuple[float, float]] = field(default_factory=list)
+    custom_groups: dict[str, float] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
     def describe(self) -> dict[str, Any]:
         """Metadata about the table for the response (no values)."""
-        kind = "loss per death by age group" if self.group_values else "life expectancy by exact age"
+        if self.custom_groups:
+            kind = "loss per death by age group, supplied by the caller"
+        elif self.group_values:
+            kind = "loss per death by age group"
+        else:
+            kind = "life expectancy by exact age"
         return {
             "name": self.name,
             "kind": kind,
@@ -197,7 +203,25 @@ def load_life_table_csv(path: str, *, name: str = "gbd", citation: str = GBD_CIT
 
 
 def custom_table(rows: list[dict[str, Any]], citation: str | None) -> LifeTable:
-    """A life table supplied by the caller as [{"age": 0, "life_expectancy": 86.0}, ...]."""
+    """A table supplied by the caller.
+
+    Rows are either life expectancy by exact age, [{"age": 0, "life_expectancy": 86.0}, ...], or loss per death by
+    age group, [{"age_group": "0-4", "loss_per_death": 89.41}, ...], which must then match the deaths' age groups.
+    """
+    citation = citation or "Life table supplied by the caller (no citation given)."
+    if rows and all("age_group" in row for row in rows):
+        groups: dict[str, float] = {}
+        for row in rows:
+            try:
+                start, end = parse_age_group(row["age_group"])
+                groups[AgeGroup(start, end, 0).label] = float(row["loss_per_death"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise SourceError(
+                    'Each grouped row needs "age_group" (such as "0-4" or "85+") and "loss_per_death".'
+                ) from exc
+        return LifeTable(
+            name="custom", citation=citation, obtained_from="supplied in the tool call", custom_groups=groups
+        )
     pairs = []
     for row in rows:
         try:
@@ -207,10 +231,7 @@ def custom_table(rows: list[dict[str, Any]], citation: str | None) -> LifeTable:
     if len(pairs) < 2:
         raise SourceError("A custom life table needs at least two rows.")
     return LifeTable(
-        name="custom",
-        citation=citation or "Life table supplied by the caller (no citation given).",
-        obtained_from="supplied in the tool call",
-        exact_ages=sorted(pairs),
+        name="custom", citation=citation, obtained_from="supplied in the tool call", exact_ages=sorted(pairs)
     )
 
 
@@ -309,6 +330,14 @@ def compute(
             yll = neonatal * value_n + postneonatal * value_p
             loss = yll / deaths if deaths else value_n
             method = "neonatal and postneonatal deaths valued separately"
+        elif table.custom_groups:
+            if group.label not in table.custom_groups:
+                raise SourceError(
+                    f"The supplied table has no value for age group {group.label}; it has "
+                    f"{', '.join(table.custom_groups)}."
+                )
+            loss, method = table.custom_groups[group.label], "value supplied for this age group"
+            yll = deaths * loss
         else:
             loss, method = _ghe_value(table, group) if table.group_values else _exact_value(table, group)
             yll = deaths * loss
