@@ -66,3 +66,39 @@ def mortality_caveats(codes: Iterable[str], *, is_mortality: bool) -> list[str]:
     if is_mortality and CENTRAL_ASIA.intersection(code.upper() for code in codes):
         return [UNDER_REGISTRATION_CAVEAT]
     return []
+
+
+WMD_PAGE = "https://www.who.int/data/data-collection-tools/who-mortality-database"
+WMD_TERMS = (
+    "WHO's conditions for the WHO Mortality Database files (documentation, section on use of the data): "
+    "acknowledge WHO as the source; credit analyses, interpretations and conclusions to their author, since WHO is "
+    "responsible only for providing the original data; make no commercial use of the data; refer anyone who wants "
+    "the files to WHO, which keeps them up to date. This server downloads the files from WHO on your machine and "
+    "never redistributes them."
+)
+REGISTRATION_CAVEAT = (
+    "These are deaths registered in national civil registration systems with the underlying cause as coded by the "
+    "national authority. Registration can be incomplete, and coding practice differs between countries and years."
+)
+
+
+def wmd_source(*, files: list[dict[str, Any]], retrieved_at: str, caveats: Iterable[str] = ()) -> dict[str, Any]:
+    """Build the ``source`` block for answers computed from the WHO Mortality Database raw files."""
+    names = ", ".join(f"{f['file']} (last modified {f.get('last_modified') or 'unknown'})" for f in files)
+    citation = (
+        f"World Health Organization. WHO Mortality Database, raw data files: {names}. Geneva: WHO. "
+        f"Accessed {accessed_date(retrieved_at)}. {WMD_PAGE}"
+    )
+    return {
+        "publisher": "World Health Organization",
+        "dataset": "WHO Mortality Database (raw data files)",
+        "request_url": " ; ".join(f["url"] for f in files),
+        "page_url": WMD_PAGE,
+        "files": [
+            {k: f.get(k) for k in ("file", "url", "last_modified", "etag", "bytes", "downloaded_at")} for f in files
+        ],
+        "retrieved_at": retrieved_at,
+        "citation": citation,
+        "terms": WMD_TERMS,
+        "caveats": [REGISTRATION_CAVEAT, *caveats],
+    }

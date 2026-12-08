@@ -1,0 +1,203 @@
+"""Tests for the WHO Mortality Database tools.
+
+WHO asks that the raw files are not passed on, so every file here is synthetic: invented numbers in the real layout.
+"""
+
+import csv
+import io
+import zipfile
+
+import httpx
+import pytest
+
+from who_europe_mcp import _wmd
+from who_europe_mcp._http import HttpClient, SourceError
+from who_europe_mcp.tools import _mortality
+
+HEADER = (
+    ["Country", "Admin1", "SubDiv", "Year", "List", "Cause", "Sex", "Frmat", "IM_Frmat"]
+    + [f"Deaths{n}" for n in range(1, 27)]
+    + [f"IM_Deaths{n}" for n in range(1, 5)]
+)
+
+
+def row(country, year, icd_list, cause, sex, frmat, by_column, infant=("", "", "", ""), im_frmat="01", admin1=""):
+    """Build one raw row; ``by_column`` maps Deaths column numbers (2 to 26) to counts, Deaths1 is their sum."""
+    deaths = [""] * 26
+    for n, value in by_column.items():
+        deaths[n - 1] = str(value)
+    deaths[0] = str(sum(by_column.values()))
+    return [country, admin1, "", str(year), icd_list, cause, str(sex), frmat, im_frmat, *deaths, *infant]
+
+
+def zipped(name, rows):
+    text = io.StringIO()
+    writer = csv.writer(text)
+    writer.writerow(HEADER)
+    writer.writerows(rows)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(name, text.getvalue())
+    return buffer.getvalue()
+
+
+# Kazakhstan 2019 in the full format 00 with detailed ICD-10 codes (list 104).
+KAZ_I219_M = {2: 1, 16: 10, 18: 20, 22: 5, 23: 3, 24: 2, 25: 1}
+KAZ_I251_F = {20: 7, 22: 9, 26: 1}
+KAZ_C349_M = {18: 30}
+KAZ_R99_M = {20: 4}
+KAZ_OTHER_F = {2: 6, 3: 2, 7: 1}
+PART5 = [
+    row("4182", 2019, "104", "I219", 1, "00", KAZ_I219_M),
+    row("4182", 2019, "104", "I251", 2, "00", KAZ_I251_F),
+    row("4182", 2019, "104", "C349", 1, "00", KAZ_C349_M),
+    row("4182", 2019, "104", "R99", 1, "00", KAZ_R99_M),
+    row("4182", 2019, "104", "J189", 2, "00", KAZ_OTHER_F, infant=("2", "1", "1", "2")),
+    row(
+        "4182",
+        2019,
+        "104",
+        "AAA",
+        1,
+        "00",
+        {2: 1, 16: 10, 18: 50, 20: 4, 22: 5, 23: 3, 24: 2, 25: 1},
+        infant=("0", "1", "0", "0"),
+    ),
+    row("4182", 2019, "104", "AAA", 2, "00", {2: 6, 3: 2, 7: 1, 20: 7, 22: 9, 26: 1}, infant=("2", "1", "1", "2")),
+    row("4182", 2019, "104", "AAA", 1, "00", {16: 99}, admin1="901"),  # sub-national row, must be ignored
+    # Uzbekistan 2019 in format 01 (85+) with three-character codes (list 103); infant format 08 has no breakdown.
+    row("4335", 2019, "103", "I21", 1, "01", {18: 3, 23: 4}, infant=("1", "", "", ""), im_frmat="08"),
+    row("4335", 2019, "103", "AAA", 1, "01", {2: 1, 18: 3, 23: 4}, infant=("1", "", "", ""), im_frmat="08"),
+]
+# Kazakhstan 2005 in the condensed list 101.
+PART2 = [
+    row("4182", 2005, "101", "1000", 1, "02", {2: 3, 3: 2, 23: 5}),
+    row("4182", 2005, "101", "1067", 1, "02", {23: 2}),
+]
+# Kyrgyzstan 1995 in the ICD-9 Basic Tabulation List.
+ICD9 = [row("4184", 1995, "09B", "B00", 2, "00", {22: 8}), row("4184", 1995, "09B", "B27", 2, "00", {22: 3})]
+
+
+@pytest.fixture
+def wmd_files():
+    served = {
+        "morticd10_part5.zip": zipped("Morticd10_part5", PART5),
+        "morticd10_part2.zip": zipped("Morticd10_part2", PART2),
+        "morticd09.zip": zipped("Morticd09", ICD9),
+        "morticd10_part1.zip": zipped("Morticd10_part1", []),
+    }
+    requests = []
+
+    def handler(request):
+        name = request.url.path.rsplit("/", 1)[-1]
+        requests.append(name)
+        if name not in served:
+            return httpx.Response(404)
+        return httpx.Response(200, content=served[name], headers={"last-modified": "Wed, 02 Sep 2026 04:38:49 GMT"})
+
+    files = _wmd.MortalityFiles(http=HttpClient(transport=httpx.MockTransport(handler), backoff=0))
+    _mortality.use_files(files)
+    files.requests = requests
+    yield files
+    _mortality.use_files(None)
+
+
+def test_age_layouts_cover_documented_columns():
+    assert [(s, e) for _, s, e in _wmd.AGE_FORMATS["00"]][:6] == [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 9)]
+    assert _wmd.AGE_FORMATS["00"][-1] == (25, 95, None)
+    assert _wmd.AGE_FORMATS["01"][-1] == (23, 85, None)
+    assert _wmd.AGE_FORMATS["07"][2] == (7, 5, 14)
+    assert _wmd.AGE_FORMATS["09"] == []
+
+
+def test_icd10_ranges():
+    match = _wmd.icd10_matcher("I20-I25,C34")
+    assert match("I219") and match("I25") and match("C349")
+    assert not match("I26") and not match("C33") and not match("AAA")
+    with pytest.raises(SourceError):
+        _wmd.icd10_matcher("heart")
+
+
+async def test_deaths_by_age_for_a_cause_range(wmd_files, call_tool):
+    data = (
+        await call_tool("get_deaths_by_age", {"country": "kaz", "year": 2019, "cause": "I20-I25"})
+    ).structured_content
+    assert data["country"] == {"iso3": "KAZ", "wmd_code": "4182", "name": "Kazakhstan"}
+    assert data["cause"]["icd_list"] == "104"
+    assert {c["code"] for c in data["cause"]["top_codes"]} == {"I219", "I251"}
+    expected_total = sum(KAZ_I219_M.values()) + sum(KAZ_I251_F.values())
+    assert data["total"] == expected_total
+    assert data["unspecified_age"] == 1
+    ages = {g["age_group"]: g["deaths"] for g in data["age_groups"]}
+    assert ages["0"] == 1 and ages["50-54"] == 10 and ages["95+"] == 1 and ages["80-84"] == 5 + 9
+    assert sum(ages.values()) + data["unspecified_age"] == data["total"]
+    assert data["all_causes_total"] == 102
+    assert data["ill_defined_share"] == round(4 / 102, 4)
+    source = data["source"]
+    assert source["dataset"] == "WHO Mortality Database (raw data files)"
+    assert "morticd10_part5.zip" in source["citation"]
+    assert "commercial" in source["terms"]
+    assert any("under-registration" in c for c in source["caveats"])
+
+
+async def test_sex_filter_and_subnational_rows_ignored(wmd_files, call_tool):
+    male = (await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "sex": "MALE"})).structured_content
+    assert male["total"] == 76  # the sub-national row with 99 deaths is not counted
+    assert male["infant"] is not None and male["infant"]["consistent"] is True
+
+
+async def test_infant_split_and_format_01(wmd_files, call_tool):
+    kaz = (await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019})).structured_content
+    assert kaz["infant"] == {"neonatal": 5, "postneonatal": 2, "age_0_deaths": 7, "consistent": True}
+    uzb = (await call_tool("get_deaths_by_age", {"country": "UZB", "year": 2019, "cause": "I21"})).structured_content
+    assert uzb["age_groups"][-1] == {"age_group": "85+", "age_start": 85, "age_end": None, "deaths": 4}
+    assert uzb["infant"] is None  # infant format 08 has no neonatal breakdown
+    assert uzb["cause"]["icd_list"] == "103"
+
+
+async def test_condensed_list_needs_list_codes(wmd_files, call_tool):
+    result = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005, "cause": "I20-I25"})
+    assert result.is_error and "condensed list 101" in result.content[0].text
+    data = (
+        await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005, "cause": "101:1067"})
+    ).structured_content
+    assert data["total"] == 2 and data["age_groups"][-1]["age_group"] == "85+"
+    everything = (await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2005})).structured_content
+    assert everything["total"] == 10
+    assert {"age_group": "1-4", "age_start": 1, "age_end": 4, "deaths": 2} in everything["age_groups"]
+
+
+async def test_icd9_years_come_from_the_icd9_file(wmd_files, call_tool):
+    data = (
+        await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "09B:B27"})
+    ).structured_content
+    assert data["total"] == 3 and data["cause"]["icd_list"] == "09B"
+    assert "morticd09.zip" in data["source"]["citation"]
+    assert wmd_files.requests == ["morticd10_part1.zip", "morticd09.zip"]
+
+
+async def test_missing_year_lists_what_exists(wmd_files, call_tool):
+    result = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2018})
+    assert result.is_error
+    assert "no deaths for Kazakhstan (KAZ) in 2018" in result.content[0].text
+    assert "morticd10_part5: 2019" in result.content[0].text
+
+
+async def test_unknown_inputs_are_explained(wmd_files, call_tool):
+    assert (await call_tool("get_deaths_by_age", {"country": "XYZ", "year": 2019})).is_error
+    bad_sex = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "sex": "BOTH"})
+    assert bad_sex.is_error and "MALE, FEMALE or ALL" in bad_sex.content[0].text
+
+
+async def test_files_are_downloaded_once_and_extracts_cached(wmd_files, call_tool):
+    await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019})
+    await call_tool("get_deaths_by_age", {"country": "UZB", "year": 2019})
+    assert wmd_files.requests.count("morticd10_part5.zip") == 1
+
+
+async def test_list_mortality_causes(wmd_files, call_tool):
+    data = (
+        await call_tool("list_mortality_causes", {"country": "KAZ", "year": 2019, "prefix": "I"})
+    ).structured_content
+    assert data["icd_list"] == "104" and data["all_causes_code"] == "AAA"
+    assert [c["code"] for c in data["causes"]] == ["I219", "I251"]

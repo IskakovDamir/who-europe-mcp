@@ -1,0 +1,167 @@
+"""Deaths by cause, sex and age group from the WHO Mortality Database raw files."""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any
+
+from who_europe_mcp import _wmd
+from who_europe_mcp._http import SourceError
+from who_europe_mcp._source import mortality_caveats, utc_now, wmd_source
+from who_europe_mcp._util import year_ranges
+from who_europe_mcp.mcp import mcp
+
+_files: _wmd.MortalityFiles | None = None
+
+
+def get_files() -> _wmd.MortalityFiles:
+    """Return the shared raw-file reader."""
+    global _files
+    if _files is None:
+        _files = _wmd.MortalityFiles()
+    return _files
+
+
+def use_files(files: _wmd.MortalityFiles | None) -> None:
+    """Replace the shared raw-file reader (used by tests); None resets it."""
+    global _files
+    _files = files
+
+
+async def load_year(country: str, year: int) -> tuple[tuple[str, str, str], list[_wmd.Row], list[dict[str, Any]]]:
+    """Rows for one country and year, looking in the ICD-10 part for that year and then in the ICD-9 file."""
+    iso3, code, name = _wmd.resolve_country(country)
+    files = get_files()
+    tried: list[tuple[str, list[_wmd.Row], dict[str, Any]]] = []
+    candidates = [_wmd.file_for_year(int(year))]
+    if int(year) <= 2010:
+        candidates.append(_wmd.ICD9_FILE)
+    for file_name in candidates:
+        rows, meta = await files.rows(file_name, code)
+        year_rows = [r for r in rows if r.year == int(year)]
+        if year_rows:
+            return (iso3, code, name), year_rows, [meta]
+        tried.append((file_name, rows, meta))
+    found = "; ".join(
+        f"{file_name}: {', '.join(year_ranges(r.year for r in rows)) or 'no years'}" for file_name, rows, _ in tried
+    )
+    raise SourceError(
+        f"The WHO Mortality Database has no deaths for {name} ({iso3}) in {year}. Years present in the files "
+        f"checked: {found}."
+    )
+
+
+def _sex_codes(sex: str) -> tuple[str, ...]:
+    key = (sex or "ALL").strip().upper()
+    if key not in _wmd.SEXES:
+        raise SourceError(f"Unknown sex {sex!r}. Use MALE, FEMALE or ALL.")
+    return _wmd.SEXES[key]
+
+
+@mcp.tool()
+async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: str = "ALL") -> dict[str, Any]:
+    """Get registered deaths by age group for one country, year, cause and sex from the WHO Mortality Database.
+
+    This is the data that years-of-life-lost needs and that the WHO/Europe API does not publish (it has cause-specific
+    deaths only for all ages combined). The first call for a period downloads one raw file from WHO (about 7 to 14 MB)
+    into your cache; later calls are fast.
+
+    - ``country``: ISO3 code of a WHO European Region country, for example KAZ, KGZ, TJK, TKM or UZB.
+    - ``cause``: "all"; ICD-10 codes or ranges such as "I20-I25" or "C00-C97,D00-D48" (only where the country-year
+      uses detailed ICD-10 codes, list 103 or 104); or a code of the list in use, written "101:1067" or "09B:B27".
+    - ``sex``: MALE, FEMALE or ALL (ALL includes deaths with sex not stated).
+
+    Age groups follow the country's reporting format (``age_format``). ``unspecified_age`` deaths are reported
+    separately, ``infant`` splits age 0 into neonatal and postneonatal deaths where the country reports it, and
+    ``ill_defined_share`` (deaths coded R00-R99 as a share of all deaths) indicates cause-of-death data quality.
+
+    Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
+    """
+    retrieved_at = utc_now()
+    sexes = _sex_codes(sex)
+    (iso3, code, name), rows, metas = await load_year(country, year)
+    icd_list = _wmd.choose_list(rows)
+    selected, description = _wmd.select_cause(rows, icd_list, cause)
+    selected = [r for r in selected if r.sex in sexes]
+    aggregate = _wmd.aggregate_by_age(selected)
+    all_rows, _ = _wmd.select_cause(rows, icd_list, "all")
+    all_total = sum(r.deaths[0] or 0 for r in all_rows if r.sex in sexes)
+    ill_defined = None
+    if icd_list in _wmd.DETAILED_LISTS and all_total:
+        r_rows = [r for r in rows if r.icd_list == icd_list and r.cause.startswith("R") and r.sex in sexes]
+        ill_defined = round(sum(r.deaths[0] or 0 for r in r_rows) / all_total, 4)
+    codes = Counter()
+    for r in selected:
+        codes[r.cause] += r.deaths[0] or 0
+    age_sum = sum(g["deaths"] for g in aggregate["age_groups"])
+    notes = []
+    if not selected:
+        notes.append("No rows matched: either no deaths were recorded for this cause or the code is not in this list.")
+    if aggregate["merged"]:
+        notes.append("Rows used different age formats, so age groups were merged to the coarsest common grouping.")
+    if aggregate["age_groups"] and age_sum + aggregate["unspecified_age"] != aggregate["total"]:
+        notes.append("Deaths by age plus deaths of unspecified age do not add up to the all-ages total in the file.")
+    return {
+        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "year": int(year),
+        "sex": (sex or "ALL").upper(),
+        "cause": {
+            "query": cause,
+            "matched": description,
+            "icd_list": icd_list,
+            "codes_matched": len(codes),
+            "top_codes": [{"code": c, "deaths": d} for c, d in codes.most_common(20)],
+        },
+        "age_format": {
+            "codes": aggregate["age_formats"],
+            "description": "; ".join(_wmd.AGE_FORMAT_NOTES.get(f, f) for f in aggregate["age_formats"]),
+        },
+        "age_groups": aggregate["age_groups"],
+        "unspecified_age": aggregate["unspecified_age"],
+        "total": aggregate["total"],
+        "infant": aggregate["infant"],
+        "all_causes_total": all_total,
+        "share_of_all_deaths": round(aggregate["total"] / all_total, 4) if all_total else None,
+        "ill_defined_share": ill_defined,
+        "notes": notes,
+        "source": wmd_source(
+            files=metas,
+            retrieved_at=retrieved_at,
+            caveats=mortality_caveats([iso3], is_mortality=True),
+        ),
+    }
+
+
+@mcp.tool()
+async def list_mortality_causes(country: str, year: int, prefix: str | None = None, limit: int = 50) -> dict[str, Any]:
+    """List the cause codes present for one country and year in the WHO Mortality Database, with their death counts.
+
+    Use it to see which cause list a country-year uses (103 or 104 are detailed ICD-10 codes, 101 is the condensed
+    ICD-10 Mortality Tabulation List 1, 09B is the ICD-9 Basic Tabulation List) and which codes you can pass to
+    get_deaths_by_age. ``prefix`` keeps codes that start with it, for example "I2" or "10". Codes are sorted by deaths,
+    both sexes and all ages, highest first.
+
+    Example call: list_mortality_causes(country="TJK", year=2019, prefix="I")
+    """
+    retrieved_at = utc_now()
+    limit = max(1, min(int(limit), 500))
+    (iso3, code, name), rows, metas = await load_year(country, year)
+    icd_list = _wmd.choose_list(rows)
+    totals: Counter[str] = Counter()
+    for r in rows:
+        if r.icd_list == icd_list and (not prefix or r.cause.upper().startswith(prefix.strip().upper())):
+            totals[r.cause] += r.deaths[0] or 0
+    ranked = totals.most_common()
+    return {
+        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "year": int(year),
+        "icd_list": icd_list,
+        "lists_present": sorted({r.icd_list for r in rows}),
+        "all_causes_code": _wmd.ALL_CAUSES.get(icd_list),
+        "total_codes": len(ranked),
+        "returned": min(limit, len(ranked)),
+        "causes": [{"code": c, "deaths": d} for c, d in ranked[:limit]],
+        "note": "Code names are not included yet; see the ICD-10 or the list tables in the WHO Mortality Database "
+        "documentation.",
+        "source": wmd_source(files=metas, retrieved_at=retrieved_at),
+    }
