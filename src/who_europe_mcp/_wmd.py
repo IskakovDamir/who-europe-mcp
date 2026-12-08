@@ -248,34 +248,77 @@ def _icd_key(code: str) -> tuple[str, int] | None:
     return match.group(1), int(match.group(2))
 
 
+def _bound(code: str, *, upper: bool) -> tuple[str, int, int]:
+    """A range bound as (letter, number, fourth character); a missing fourth character opens the whole category."""
+    match = _ICD10.match(code)
+    assert match is not None
+    fourth = int(match.group(3)) if match.group(3) else (10 if upper else -1)
+    return match.group(1), int(match.group(2)), fourth
+
+
+def _parse_ranges(spec: str) -> list[tuple[str, tuple[str, int, int] | None, tuple[str, int, int] | None]]:
+    parts = [p.strip().upper().replace(".", "") for p in spec.split(",") if p.strip()]
+    parsed = []
+    for part in parts:
+        match = _RANGE.match(part)
+        if match:
+            lo, hi = _bound(match.group(1), upper=False), _bound(match.group(2), upper=True)
+            if lo > hi:
+                raise SourceError(f"Cannot read the ICD-10 range {part!r}.")
+            parsed.append((part, lo, hi))
+        elif _ICD10.match(part):
+            parsed.append((part, None, None))
+        else:
+            raise SourceError(
+                f"Cannot read the cause {part!r}. Use ICD-10 codes or ranges such as I21, I20-I25, U07.1-U07.2 or "
+                "C00-C97, 'all', or a list-specific code such as 101:1067."
+            )
+    return parsed
+
+
 def icd10_matcher(spec: str):
     """Return a predicate that tells whether a detailed ICD-10 code falls within ``spec``.
 
     ``spec`` is a comma-separated list of codes or ranges at the three- or four-character level, such as "I20-I25",
-    "C00-C97,D00-D48", "I21" or "I219". Ranges compare the three-character category.
+    "C00-C97,D00-D48", "I21", "I219" or "U07.1-U07.2". A bound without a fourth character covers its whole category.
+    A code reported at three characters matches a range only when its whole category lies inside the range, so
+    "U07.1-U07.2" does not count a bare "U07" (which would include U07.0); see :func:`partial_categories`.
     """
-    parts = [p.strip().upper().replace(".", "") for p in spec.split(",") if p.strip()]
-    tests = []
-    for part in parts:
-        match = _RANGE.match(part)
-        if match:
-            lo, hi = _icd_key(match.group(1)), _icd_key(match.group(2))
-            if lo is None or hi is None or lo > hi:
-                raise SourceError(f"Cannot read the ICD-10 range {part!r}.")
-            tests.append(lambda key, code, lo=lo, hi=hi: key is not None and lo <= key <= hi)
-        elif _ICD10.match(part):
-            tests.append(lambda key, code, part=part: code.startswith(part))
-        else:
-            raise SourceError(
-                f"Cannot read the cause {part!r}. Use ICD-10 codes or ranges such as I21, I20-I25 or C00-C97, "
-                "'all', or a list-specific code such as 101:1067."
-            )
+    parsed = _parse_ranges(spec)
 
     def predicate(code: str) -> bool:
-        key = _icd_key(code)
-        return any(test(key, code) for test in tests)
+        match = _ICD10.match(code)
+        if not match:
+            return False
+        letter, number, fourth = match.group(1), int(match.group(2)), match.group(3)
+        for part, lo, hi in parsed:
+            if lo is None or hi is None:
+                if code.startswith(part):
+                    return True
+            elif fourth:
+                if lo <= (letter, number, int(fourth)) <= hi:
+                    return True
+            elif lo <= (letter, number, -1) and (letter, number, 10) <= hi:
+                return True
+        return False
 
     return predicate
+
+
+def partial_categories(spec: str, codes: set[str]) -> list[str]:
+    """Three-character codes in ``codes`` whose category the ranges of ``spec`` cover only in part."""
+    parsed = _parse_ranges(spec)
+    matches = icd10_matcher(spec)
+    partial = set()
+    for code in codes:
+        match = _ICD10.match(code)
+        if not match or match.group(3) or matches(code):
+            continue
+        letter, number = match.group(1), int(match.group(2))
+        for _part, lo, hi in parsed:
+            if lo is not None and hi is not None and lo[:2] <= (letter, number) <= hi[:2]:
+                partial.add(code)
+    return sorted(partial)
 
 
 LIST_PREFERENCE = ["104", "103", "101", "UE1", "09B", "09A", "09N"]
@@ -340,7 +383,14 @@ def select_cause(
         )
     matches = icd10_matcher(spec)
     selected = [r for r in in_list if r.cause != "AAA" and matches(r.cause)]
-    return selected, f"ICD-10 {spec.upper()} in list {icd_list}"
+    described = f"ICD-10 {spec.upper()} in list {icd_list}"
+    partial = partial_categories(spec, {r.cause for r in in_list})
+    if partial:
+        described += (
+            f"; {', '.join(partial)} reported only at three characters and covered by the range only in part, so "
+            "not counted"
+        )
+    return selected, described
 
 
 def _groups_for(row: Row) -> list[tuple[int, int | None, int]]:

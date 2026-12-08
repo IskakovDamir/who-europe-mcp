@@ -118,6 +118,20 @@ def test_icd10_ranges():
         _wmd.icd10_matcher("heart")
 
 
+def test_icd10_ranges_respect_a_fourth_character():
+    covid = _wmd.icd10_matcher("U07.1-U07.2")
+    assert covid("U071") and covid("U072")
+    assert not covid("U070") and not covid("U07")
+    assert _wmd.partial_categories("U07.1-U07.2", {"U07", "I21", "U071"}) == ["U07"]
+    acute = _wmd.icd10_matcher("I21.0-I21.4")
+    assert acute("I210") and acute("I214") and not acute("I215") and not acute("I21")
+    whole = _wmd.icd10_matcher("I20-I25")
+    assert whole("I20") and whole("I209") and whole("I25")
+    assert _wmd.partial_categories("I20-I25", {"I21", "I26"}) == []
+    mixed = _wmd.icd10_matcher("I21-I22.1")
+    assert mixed("I21") and mixed("I219") and mixed("I221") and not mixed("I222") and not mixed("I22")
+
+
 async def test_deaths_by_age_for_a_cause_range(wmd_files, call_tool):
     data = (
         await call_tool("get_deaths_by_age", {"country": "kaz", "year": 2019, "cause": "I20-I25"})
