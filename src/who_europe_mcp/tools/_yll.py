@@ -28,9 +28,11 @@ async def _table(
         if not path:
             raise SourceError(
                 "The GBD reference life table cannot be shipped or downloaded by this server: IHME's user agreement "
-                "does not allow redistribution and the file sits behind a login. Download the GBD 2023 "
-                "'theoretical minimum risk life table' from the GHDx record 'GBD 2023 Demographics 1950-2023' with "
-                f"your own IHME account, then pass its path as life_table_path or set {GBD_ENV}."
+                "does not allow redistribution and the file sits behind a login. With your own IHME account, "
+                "download 'Theoretical Minimum Risk Life Table [CSV]' (IHME_GBD_2023_DEMOGRAPHICS_1950_2023_TMRLT_"
+                "Y2025M06D09.CSV) from the Files tab of the GHDx record "
+                "https://ghdx.healthdata.org/record/ihme-data/gbd-2023-demographics-1950-2023, then pass its path "
+                f"as life_table_path or set {GBD_ENV}."
             )
         return _yll.load_life_table_csv(path)
     if name == "custom":

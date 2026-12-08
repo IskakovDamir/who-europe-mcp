@@ -29,10 +29,14 @@ GHE_CITATION = (
     "standard loss function, WHO GHE, persons."
 )
 GHE_LABELS = ["Neonatal", "Postneonatal", "1-4"] + [f"{a}-{a + 4}" for a in range(5, 85, 5)] + ["85+"]
+# GHDx's suggested citation for the record, and the source line that IHME's Free-of-Charge Non-Commercial User
+# Agreement (section 6) requires in any publication that includes or is derived from IHME data (both read 2026-12-08).
 GBD_CITATION_HINT = (
-    "Global Burden of Disease Collaborative Network. Global Burden of Disease Study 2023 (GBD 2023) Demographics "
-    "1950-2023, theoretical minimum risk life table. Seattle: Institute for Health Metrics and Evaluation (IHME). "
-    "Cite it as the IHME user agreement requires."
+    "Global Burden of Disease Collaborative Network, Institute for Health Metrics and Evaluation (IHME). Global "
+    "Burden of Disease Study 2023 (GBD 2023) Demographics 1950-2023 (theoretical minimum risk life table). Seattle, "
+    "United States of America: Institute for Health Metrics and Evaluation (IHME), 2025. "
+    "https://doi.org/10.6069/6HTR-RB51. Source: Institute for Health Metrics and Evaluation. Used with permission. "
+    "All rights reserved."
 )
 PARSER_VERSION = 1
 _ROW = re.compile(r"^\s*(Neonatal|Postneonatal|\d{1,2}-\d{1,2}|85\+)\s+((?:[\d]+[.,]\d+\s+){5}[\d]+[.,]\d+)\s*$")
