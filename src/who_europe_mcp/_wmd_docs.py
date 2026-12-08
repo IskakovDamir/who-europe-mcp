@@ -20,7 +20,7 @@ from who_europe_mcp._http import HttpClient, NotFoundError, SourceError
 from who_europe_mcp._wmd import WMD_BASE, WMD_PAGE
 
 DOCS_NAME = "mort_documentation71f9e29d-7e3f-41e6-aafc-c4c1775c7aa3.zip"
-PARSER_VERSION = 1
+PARSER_VERSION = 2
 _LINK = re.compile(r"https://cdn\.who\.int/[^\"'\s]*mort_documentation[^\"'\s?]*\.zip")
 _ICD10 = r"[A-Z]\d{2,3}"
 _ICD10_RANGE = rf"{_ICD10}(?:\s*-\s*{_ICD10})?"
@@ -86,6 +86,38 @@ def parse_btl(text: str) -> dict[str, dict[str, Any]]:
         result[code] = {"name": name.strip(), "icd9": " ".join(icd.split())}
     if "B00" not in result:
         raise SourceError("Table 5 of the WHO Mortality Database documentation could not be read as expected.")
+    return result
+
+
+_T6_RECORD = re.compile(r"(?:^|\s)(CH\d{2}|S\d{2,3}[Xx]?)\s+(\S.*)$")
+_T6_SKIP = ("BTL items", "detailed items", "Corresponding", "code", "Description", "In addition", "are uniquely",
+            "Federation")  # fmt: skip
+
+
+def parse_table6(text: str) -> dict[str, dict[str, Any]]:
+    """Table 6: the chapter (CH) and remainder (S) codes that former USSR countries use with ICD-9 (list 09N).
+
+    Each code is returned with its name and the BTL items it groups, for example CH07 with B25-B30.
+    """
+    lines = _section(text, "Table 6.  Additional ICD9 BTL codes for specific countries", "Table 7.")
+    result: dict[str, dict[str, Any]] = {}
+    pending: list[str] = []
+    for raw in lines:
+        line = raw.strip()
+        if not line or _PAGE_NUMBER.match(line) or any(line.startswith(s) for s in _T6_SKIP):
+            continue
+        match = _T6_RECORD.search(line)
+        if match:
+            items = " ".join([*pending, line[: match.start()].strip()]).strip().rstrip(",")
+            result[match.group(1).upper()] = {
+                "name": " ".join(match.group(2).split()),
+                "btl_items": " ".join(items.split()),
+            }
+            pending = []
+        else:
+            pending.append(line)
+    if "CH01" not in result or "CH17" not in result:
+        raise SourceError("Table 6 of the WHO Mortality Database documentation could not be read as expected.")
     return result
 
 
@@ -201,6 +233,7 @@ async def load(http: HttpClient | None = None) -> dict[str, Any]:
         "parser": PARSER_VERSION,
         "101": parse_list1(text),
         "09B": parse_btl(text),
+        "09N": {**parse_btl(text), **parse_table6(text)},
         "source": {
             "url": url,
             "last_modified": response.headers.get("last-modified"),

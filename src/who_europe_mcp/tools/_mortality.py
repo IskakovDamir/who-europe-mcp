@@ -70,7 +70,8 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     - ``cause``: "all"; ICD-10 codes or ranges such as "I20-I25" or "C00-C97,D00-D48"; or a code of the list in use,
       written "101:1067" or "09B:B27". Where a country-year uses the condensed ICD-10 list 101, ranges are rebuilt from
       its categories (read from WHO's documentation on your machine) and refused if the list cannot isolate them.
-      ICD-9 years (list 09B) need "all" or a 09B code.
+      ICD-9 years need "all" or a code of their list: 09B for the Basic Tabulation List, 09N for the list some
+      former USSR countries used, whose chapters are CH01 to CH17 (for example "09N:CH07" for circulatory diseases).
     - ``sex``: MALE, FEMALE or ALL (ALL includes deaths with sex not stated).
 
     Age groups follow the country's reporting format (``age_format``). ``unspecified_age`` deaths are reported
@@ -151,7 +152,8 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
     """List the cause codes present for one country and year in the WHO Mortality Database, with their death counts.
 
     Use it to see which cause list a country-year uses (103 or 104 are detailed ICD-10 codes, 101 is the condensed
-    ICD-10 Mortality Tabulation List 1, 09B is the ICD-9 Basic Tabulation List) and which codes you can pass to
+    ICD-10 Mortality Tabulation List 1, 09B is the ICD-9 Basic Tabulation List, 09N the ICD-9 list of some former
+    USSR countries, with chapters CH01 to CH17) and which codes you can pass to
     get_deaths_by_age. ``prefix`` keeps codes that start with it, for example "I2" or "10". Codes are sorted by deaths,
     both sexes and all ages, highest first.
 
@@ -168,7 +170,7 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
     ranked = totals.most_common()
     names: dict[str, dict[str, Any]] = {}
     note = "Codes in lists 103 and 104 are ICD-10 codes; their names are in the ICD-10 itself."
-    if icd_list in ("101", "09B"):
+    if icd_list in ("101", "09B", "09N"):
         docs = await _wmd_docs.load(get_files().http)
         names = docs.get(icd_list, {})
         note = (
@@ -183,6 +185,8 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
             ranges = names[code].get("icd10") or names[code].get("icd9")
             if ranges:
                 entry["icd_codes"] = ranges
+            if names[code].get("btl_items"):
+                entry["btl_items"] = names[code]["btl_items"]
         return entry
 
     return {

@@ -40,6 +40,31 @@ GROUP SIX
 Table 6.  Additional codes
 """
 
+TABLE6 = """Table 6.  Additional ICD9 BTL codes for specific countries
+In addition to the ICD9 BTL codes (see Table 5 above), the following cause of  death codes
+are uniquely used for some countries.
+BTL items -
+detailed items
+Corresponding
+code
+Description
+B01-B07 CH01 First chapter
+B25-B30 CH07 Seventh chapter
+B47-B56 CH17 Last chapter
+B020, B021 S020 Part of a group
+B010, B012-B016,
+B019
+S019 Rest of B01
+ 37
+BTL items -
+detailed items
+Corresponding
+code
+Description
+ S08x Rest of B08 - B13
+Table 7.  Codes for China data
+"""
+
 
 def test_parse_list1_joins_wrapped_ranges():
     table = _wmd_docs.parse_list1(TEXT)
@@ -80,3 +105,17 @@ def test_cover_refuses_when_a_code_straddles_the_range():
     table = _wmd_docs.parse_list1(TEXT)
     with pytest.raises(SourceError, match="cannot be built exactly"):
         _wmd_docs.list1_cover("A00-A99", table, {"1001", "1002", "1025"})
+
+
+def test_parse_table6_reads_chapter_and_remainder_codes():
+    table = _wmd_docs.parse_table6(TABLE6)
+    assert table["CH07"] == {"name": "Seventh chapter", "btl_items": "B25-B30"}
+    assert table["S019"] == {"name": "Rest of B01", "btl_items": "B010, B012-B016, B019"}
+    assert table["S020"]["btl_items"] == "B020, B021"
+    assert table["S08X"] == {"name": "Rest of B08 - B13", "btl_items": ""}
+    assert set(table) == {"CH01", "CH07", "CH17", "S020", "S019", "S08X"}
+
+
+def test_parse_table6_rejects_a_missing_table():
+    with pytest.raises(SourceError):
+        _wmd_docs.parse_table6(TEXT)
