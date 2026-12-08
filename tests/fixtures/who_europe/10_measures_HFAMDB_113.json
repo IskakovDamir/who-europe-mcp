@@ -1,0 +1,226 @@
+{
+ "code": "HFAMDB_113",
+ "short_name": "SDR, All causes, per 100 000",
+ "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
+ "updated_on": "2026-10-23T15:29:38.713",
+ "data_updated_on": "2026-10-23T15:29:38.713",
+ "metadata_updated_on": "2026-10-22T13:11:05.54",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/HFAMDB_113",
+ "data_mask": 0,
+ "export_url": "https://dw.euro.who.int/api/v5/export/HFAMDB_113",
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "short_name": "European mortality database",
+   "full_name": "European mortality database (MDB)",
+   "contact": "",
+   "updated_on": "2026-10-23T15:53:30.977",
+   "data_updated_on": "2026-10-23T15:53:30.977",
+   "metadata_updated_on": "2026-10-22T13:27:03.153",
+   "notes_updated_on": null,
+   "url": "https://dw.euro.who.int/api/v5/data_sets/HFAMDB",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFAMDB"
+  }
+ ],
+ "data": [
+  {
+   "fact_id": "67260517",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2009"
+   },
+   "value": {
+    "display": "786",
+    "numeric": 785.6
+   }
+  },
+  {
+   "fact_id": "67260518",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2010"
+   },
+   "value": {
+    "display": "774",
+    "numeric": 773.71
+   }
+  },
+  {
+   "fact_id": "67260519",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2011"
+   },
+   "value": {
+    "display": "747",
+    "numeric": 746.92
+   }
+  },
+  {
+   "fact_id": "67260520",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2012"
+   },
+   "value": {
+    "display": "737",
+    "numeric": 736.66
+   }
+  },
+  {
+   "fact_id": "67260521",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "723",
+    "numeric": 723.26
+   }
+  },
+  {
+   "fact_id": "67260522",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "712",
+    "numeric": 712.4
+   }
+  },
+  {
+   "fact_id": "67260523",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "710",
+    "numeric": 709.82
+   }
+  },
+  {
+   "fact_id": "67260524",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "693",
+    "numeric": 693.39
+   }
+  },
+  {
+   "fact_id": "67260525",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "687",
+    "numeric": 686.72
+   }
+  },
+  {
+   "fact_id": "67260526",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "675",
+    "numeric": 674.72
+   }
+  },
+  {
+   "fact_id": "67260527",
+   "attributes": {
+    "MEASURE_TYPE": "AVG_PW"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "",
+    "COUNTRY_GRP": "WHO_EURO",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "656",
+    "numeric": 656.18
+   }
+  }
+ ]
+}

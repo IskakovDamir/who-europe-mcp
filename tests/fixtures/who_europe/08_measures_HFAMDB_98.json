@@ -1,0 +1,1540 @@
+{
+ "code": "HFAMDB_98",
+ "short_name": "Deaths(#), All causes",
+ "full_name": "All causes, number of deaths, by sex",
+ "updated_on": "2026-10-23T15:29:14.14",
+ "data_updated_on": "2026-10-23T15:29:14.14",
+ "metadata_updated_on": "2026-10-22T13:11:05.33",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/HFAMDB_98",
+ "data_mask": 0,
+ "export_url": "https://dw.euro.who.int/api/v5/export/HFAMDB_98",
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "short_name": "European mortality database",
+   "full_name": "European mortality database (MDB)",
+   "contact": "",
+   "updated_on": "2026-10-23T15:53:30.977",
+   "data_updated_on": "2026-10-23T15:53:30.977",
+   "metadata_updated_on": "2026-10-22T13:27:03.153",
+   "notes_updated_on": null,
+   "url": "https://dw.euro.who.int/api/v5/data_sets/HFAMDB",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFAMDB"
+  }
+ ],
+ "data": [
+  {
+   "fact_id": "66686414",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "61223",
+    "numeric": 61223.0
+   }
+  },
+  {
+   "fact_id": "66686415",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "59966",
+    "numeric": 59966.0
+   }
+  },
+  {
+   "fact_id": "66686416",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "59640",
+    "numeric": 59640.0
+   }
+  },
+  {
+   "fact_id": "66686417",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "60153",
+    "numeric": 60153.0
+   }
+  },
+  {
+   "fact_id": "66686418",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "59905",
+    "numeric": 59905.0
+   }
+  },
+  {
+   "fact_id": "66686419",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "60110",
+    "numeric": 60110.0
+   }
+  },
+  {
+   "fact_id": "66686420",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "60906",
+    "numeric": 60906.0
+   }
+  },
+  {
+   "fact_id": "66686456",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "15166",
+    "numeric": 15166.0
+   }
+  },
+  {
+   "fact_id": "66686457",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "15545",
+    "numeric": 15545.0
+   }
+  },
+  {
+   "fact_id": "66686458",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "15433",
+    "numeric": 15433.0
+   }
+  },
+  {
+   "fact_id": "66686459",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "14911",
+    "numeric": 14911.0
+   }
+  },
+  {
+   "fact_id": "66686460",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "14534",
+    "numeric": 14534.0
+   }
+  },
+  {
+   "fact_id": "66686461",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "14532",
+    "numeric": 14532.0
+   }
+  },
+  {
+   "fact_id": "66686462",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "14573",
+    "numeric": 14573.0
+   }
+  },
+  {
+   "fact_id": "66687276",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "15058",
+    "numeric": 15058.0
+   }
+  },
+  {
+   "fact_id": "66687277",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "14130",
+    "numeric": 14130.0
+   }
+  },
+  {
+   "fact_id": "66687278",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "14590",
+    "numeric": 14590.0
+   }
+  },
+  {
+   "fact_id": "66687279",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "15110",
+    "numeric": 15110.0
+   }
+  },
+  {
+   "fact_id": "66687313",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "13313",
+    "numeric": 13313.0
+   }
+  },
+  {
+   "fact_id": "66687314",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "13672",
+    "numeric": 13672.0
+   }
+  },
+  {
+   "fact_id": "66687315",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "14135",
+    "numeric": 14135.0
+   }
+  },
+  {
+   "fact_id": "66687393",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "66878",
+    "numeric": 66878.0
+   }
+  },
+  {
+   "fact_id": "66687394",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "68296",
+    "numeric": 68296.0
+   }
+  },
+  {
+   "fact_id": "66687395",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "68984",
+    "numeric": 68984.0
+   }
+  },
+  {
+   "fact_id": "66687396",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "70397",
+    "numeric": 70397.0
+   }
+  },
+  {
+   "fact_id": "66687397",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "73007",
+    "numeric": 73007.0
+   }
+  },
+  {
+   "fact_id": "66687398",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "70321",
+    "numeric": 70321.0
+   }
+  },
+  {
+   "fact_id": "66687399",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "70305",
+    "numeric": 70305.0
+   }
+  },
+  {
+   "fact_id": "66688617",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "75038",
+    "numeric": 75038.0
+   }
+  },
+  {
+   "fact_id": "66688618",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "71929",
+    "numeric": 71929.0
+   }
+  },
+  {
+   "fact_id": "66688619",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "71389",
+    "numeric": 71389.0
+   }
+  },
+  {
+   "fact_id": "66688620",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "71078",
+    "numeric": 71078.0
+   }
+  },
+  {
+   "fact_id": "66688621",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "69104",
+    "numeric": 69104.0
+   }
+  },
+  {
+   "fact_id": "66688622",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "70338",
+    "numeric": 70338.0
+   }
+  },
+  {
+   "fact_id": "66688623",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "72222",
+    "numeric": 72222.0
+   }
+  },
+  {
+   "fact_id": "66688659",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "19714",
+    "numeric": 19714.0
+   }
+  },
+  {
+   "fact_id": "66688660",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "20006",
+    "numeric": 20006.0
+   }
+  },
+  {
+   "fact_id": "66688661",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "19376",
+    "numeric": 19376.0
+   }
+  },
+  {
+   "fact_id": "66688662",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "18564",
+    "numeric": 18564.0
+   }
+  },
+  {
+   "fact_id": "66688663",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "18632",
+    "numeric": 18632.0
+   }
+  },
+  {
+   "fact_id": "66688664",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "18457",
+    "numeric": 18457.0
+   }
+  },
+  {
+   "fact_id": "66688665",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "18722",
+    "numeric": 18722.0
+   }
+  },
+  {
+   "fact_id": "66689479",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "19068",
+    "numeric": 19068.0
+   }
+  },
+  {
+   "fact_id": "66689480",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "17894",
+    "numeric": 17894.0
+   }
+  },
+  {
+   "fact_id": "66689481",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "18090",
+    "numeric": 18090.0
+   }
+  },
+  {
+   "fact_id": "66689482",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "18351",
+    "numeric": 18351.0
+   }
+  },
+  {
+   "fact_id": "66689516",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "17197",
+    "numeric": 17197.0
+   }
+  },
+  {
+   "fact_id": "66689517",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "18079",
+    "numeric": 18079.0
+   }
+  },
+  {
+   "fact_id": "66689518",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "18112",
+    "numeric": 18112.0
+   }
+  },
+  {
+   "fact_id": "66689596",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "78794",
+    "numeric": 78794.0
+   }
+  },
+  {
+   "fact_id": "66689597",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "81465",
+    "numeric": 81465.0
+   }
+  },
+  {
+   "fact_id": "66689598",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "83051",
+    "numeric": 83051.0
+   }
+  },
+  {
+   "fact_id": "66689599",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "84394",
+    "numeric": 84394.0
+   }
+  },
+  {
+   "fact_id": "66689600",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "87716",
+    "numeric": 87716.0
+   }
+  },
+  {
+   "fact_id": "66689601",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "84592",
+    "numeric": 84592.0
+   }
+  },
+  {
+   "fact_id": "66689602",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "84264",
+    "numeric": 84264.0
+   }
+  },
+  {
+   "fact_id": "66690820",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "136261",
+    "numeric": 136261.0
+   }
+  },
+  {
+   "fact_id": "66690821",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "131895",
+    "numeric": 131895.0
+   }
+  },
+  {
+   "fact_id": "66690822",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "131029",
+    "numeric": 131029.0
+   }
+  },
+  {
+   "fact_id": "66690823",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "131231",
+    "numeric": 131231.0
+   }
+  },
+  {
+   "fact_id": "66690824",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "129009",
+    "numeric": 129009.0
+   }
+  },
+  {
+   "fact_id": "66690825",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "130448",
+    "numeric": 130448.0
+   }
+  },
+  {
+   "fact_id": "66690826",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "133128",
+    "numeric": 133128.0
+   }
+  },
+  {
+   "fact_id": "66690862",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "34880",
+    "numeric": 34880.0
+   }
+  },
+  {
+   "fact_id": "66690863",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "35551",
+    "numeric": 35551.0
+   }
+  },
+  {
+   "fact_id": "66690864",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "34809",
+    "numeric": 34809.0
+   }
+  },
+  {
+   "fact_id": "66690865",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "33475",
+    "numeric": 33475.0
+   }
+  },
+  {
+   "fact_id": "66690866",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "33166",
+    "numeric": 33166.0
+   }
+  },
+  {
+   "fact_id": "66690867",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "32989",
+    "numeric": 32989.0
+   }
+  },
+  {
+   "fact_id": "66690868",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "33295",
+    "numeric": 33295.0
+   }
+  },
+  {
+   "fact_id": "66691682",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "34126",
+    "numeric": 34126.0
+   }
+  },
+  {
+   "fact_id": "66691683",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "32024",
+    "numeric": 32024.0
+   }
+  },
+  {
+   "fact_id": "66691684",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "32680",
+    "numeric": 32680.0
+   }
+  },
+  {
+   "fact_id": "66691685",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TJK",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "33461",
+    "numeric": 33461.0
+   }
+  },
+  {
+   "fact_id": "66691719",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "30510",
+    "numeric": 30510.0
+   }
+  },
+  {
+   "fact_id": "66691720",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "31751",
+    "numeric": 31751.0
+   }
+  },
+  {
+   "fact_id": "66691721",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "TKM",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "32247",
+    "numeric": 32247.0
+   }
+  },
+  {
+   "fact_id": "66691799",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2013"
+   },
+   "value": {
+    "display": "145672",
+    "numeric": 145672.0
+   }
+  },
+  {
+   "fact_id": "66691800",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2014"
+   },
+   "value": {
+    "display": "149761",
+    "numeric": 149761.0
+   }
+  },
+  {
+   "fact_id": "66691801",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2015"
+   },
+   "value": {
+    "display": "152035",
+    "numeric": 152035.0
+   }
+  },
+  {
+   "fact_id": "66691802",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2016"
+   },
+   "value": {
+    "display": "154791",
+    "numeric": 154791.0
+   }
+  },
+  {
+   "fact_id": "66691803",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2017"
+   },
+   "value": {
+    "display": "160723",
+    "numeric": 160723.0
+   }
+  },
+  {
+   "fact_id": "66691804",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2018"
+   },
+   "value": {
+    "display": "154913",
+    "numeric": 154913.0
+   }
+  },
+  {
+   "fact_id": "66691805",
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2019"
+   },
+   "value": {
+    "display": "154569",
+    "numeric": 154569.0
+   }
+  }
+ ]
+}

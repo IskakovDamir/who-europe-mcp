@@ -1,0 +1,13 @@
+{
+ "/version": "00_version.json",
+ "/data_sets": "01_data_sets.json",
+ "/data_sets/HFAMDB": "02_data_sets_HFAMDB.json",
+ "/measures": "03_measures.json",
+ "/countries": "04_countries.json",
+ "/country_groups": "05_country_groups.json",
+ "/country_groups/CARINFONET": "06_country_groups_CARINFONET.json",
+ "/measures/HFAMDB_113?output=metadata,notes,data_sets,dimensions,classifications": "07_measures_HFAMDB_113.json",
+ "/measures/HFAMDB_98?filter=COUNTRY:CARINFONET;YEAR:2013-2019&output=data,data_sets": "08_measures_HFAMDB_98.json",
+ "/measures/HFAMDB_113?filter=COUNTRY:CARINFONET;YEAR:2009-2019;SEX:ALL&output=data,data_sets": "09_measures_HFAMDB_113.json",
+ "/measures/HFAMDB_113?filter=COUNTRY_GRP:WHO_EURO;YEAR:2009-2019;SEX:ALL&output=data,data_sets": "10_measures_HFAMDB_113.json"
+}
