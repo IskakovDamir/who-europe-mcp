@@ -57,7 +57,7 @@ extensions = [
     "sphinxext.opengraph",
     "autoapi.extension",
 ]
-autoapi_dirs = ['../src/who-europe-mcp']
+autoapi_dirs = ["../src/who_europe_mcp"]
 autosummary_generate = True
 autodoc_member_order = "groupwise"
 default_role = "literal"
