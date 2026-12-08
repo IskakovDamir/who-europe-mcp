@@ -272,3 +272,16 @@ async def test_yll_from_registered_deaths(wmd_files, call_tool, monkeypatch):
     assert by_age["50-54"]["yll"] == pytest.approx(10 * factor * values["50-54"], abs=1e-3)
     assert by_age["95+"]["loss_per_death"] == 4.0
     assert data["deaths_source"]["dataset"] == "WHO Mortality Database (raw data files)"
+
+
+async def test_a_cause_without_deaths_returns_zero(wmd_files, call_tool):
+    result = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "09B:B55"})
+    assert not result.is_error, result.content[0].text
+    data = result.structured_content
+    assert data["total"] == 0 and data["age_groups"] == []
+    assert any("No rows matched" in n for n in data["notes"])
+
+
+async def test_ill_defined_share_for_icd9_lists(wmd_files, call_tool):
+    data = (await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "all"})).structured_content
+    assert data["ill_defined_share"] == 0.0

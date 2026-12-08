@@ -406,7 +406,7 @@ def aggregate_by_age(rows: list[Row]) -> dict[str, Any]:
     unspecified = sum(r.deaths[25] or 0 for r in rows)
     formats = sorted({r.age_format for r in rows})
     per_row = [_groups_for(r) for r in rows]
-    if any(not g for g in per_row):
+    if not per_row or any(not g for g in per_row):
         return {
             "age_groups": [],
             "total": total,

@@ -76,7 +76,9 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
 
     Age groups follow the country's reporting format (``age_format``). ``unspecified_age`` deaths are reported
     separately, ``infant`` splits age 0 into neonatal and postneonatal deaths where the country reports it, and
-    ``ill_defined_share`` (deaths coded R00-R99 as a share of all deaths) indicates cause-of-death data quality.
+    ``ill_defined_share`` (deaths coded R00-R99, or the ill-defined item of a condensed list, 1094, B46 or CH16, as a
+    share of all deaths) indicates cause-of-death data quality. A cause without registered deaths returns a total
+    of 0 and no age groups.
 
     Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
     """
@@ -94,14 +96,15 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     all_rows, _ = _wmd.select_cause(rows, icd_list, "all")
     all_total = sum(r.deaths[0] or 0 for r in all_rows if r.sex in sexes)
     ill_defined = None
-    if icd_list in _wmd.DETAILED_LISTS or icd_list == "101":
-        # R00-R99: detailed codes starting with R, or code 1094 of the condensed list 101.
+    # Ill-defined causes: R00-R99 in detailed ICD-10, 1094 in list 101, B46 in the ICD-9 BTL, CH16 in list 09N.
+    ill_defined_code = {"101": "1094", "09B": "B46", "09A": "B46", "09N": "CH16"}.get(icd_list)
+    if icd_list in _wmd.DETAILED_LISTS or ill_defined_code:
         r_rows = [
             r
             for r in rows
             if r.icd_list == icd_list
             and r.sex in sexes
-            and (r.cause == "1094" if icd_list == "101" else r.cause.startswith("R"))
+            and (r.cause == ill_defined_code if ill_defined_code else r.cause.startswith("R"))
         ]
         if all_total:
             ill_defined = round(sum(r.deaths[0] or 0 for r in r_rows) / all_total, 4)
