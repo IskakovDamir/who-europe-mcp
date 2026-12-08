@@ -63,6 +63,22 @@ def _groups(rows: list[dict[str, Any]]) -> list[_yll.AgeGroup]:
     return groups
 
 
+def _supplied_infant(groups: list[_yll.AgeGroup], infant_deaths: dict[str, float]) -> dict[str, Any]:
+    """Check a caller's neonatal and postneonatal split against the deaths of age group 0."""
+    try:
+        neonatal, postneonatal = float(infant_deaths["neonatal"]), float(infant_deaths["postneonatal"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise SourceError('infant_deaths must be {"neonatal": number, "postneonatal": number}.') from exc
+    age0 = [g for g in groups if g.start == 0 and g.end == 0]
+    if not age0:
+        raise SourceError('infant_deaths needs an age group "0" in deaths to split.')
+    if abs(neonatal + postneonatal - age0[0].deaths) > 1e-6 * max(1.0, age0[0].deaths):
+        raise SourceError(
+            f"infant_deaths add up to {neonatal + postneonatal:g}, but age group 0 has {age0[0].deaths:g} deaths."
+        )
+    return {"neonatal": neonatal, "postneonatal": postneonatal, "age_0_deaths": age0[0].deaths, "consistent": True}
+
+
 @mcp.tool()
 async def compute_years_of_life_lost(
     country: str | None = None,
@@ -76,12 +92,14 @@ async def compute_years_of_life_lost(
     custom_life_table: list[dict[str, Any]] | None = None,
     custom_citation: str | None = None,
     unspecified_age: str = "redistribute",
+    infant_deaths: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Compute years of life lost (YLL): deaths in each age group times the remaining life expectancy at that age.
 
     Give either ``country`` and ``year`` (with optional ``cause`` and ``sex``, read from the WHO Mortality Database
     exactly as in get_deaths_by_age), or your own ``deaths`` as [{"age_group": "1-4", "deaths": 12}, ...] plus any
-    ``unspecified_age_deaths``.
+    ``unspecified_age_deaths``. With your own deaths, ``infant_deaths`` as {"neonatal": n, "postneonatal": p} (adding
+    up to the deaths of age group "0") lets the WHO GHE table value the two parts of age 0 separately.
 
     Reference life tables (``life_table``):
     - "who_ghe" (default): the WHO Global Health Estimates standard loss function, Table 2.1 of WHO's GHE 2000-2023
@@ -107,6 +125,8 @@ async def compute_years_of_life_lost(
         groups = _groups(deaths)
         deaths_source = "deaths supplied in the tool call"
         unspecified = float(unspecified_age_deaths or 0)
+        if infant_deaths is not None:
+            infant = _supplied_infant(groups, infant_deaths)
     else:
         if not country or year is None:
             raise SourceError("Give country and year (to read deaths from the WHO Mortality Database) or deaths.")

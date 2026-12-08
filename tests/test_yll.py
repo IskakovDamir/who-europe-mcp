@@ -149,3 +149,24 @@ async def test_overlapping_groups_are_refused(call_tool, monkeypatch):
         },
     )
     assert result.is_error and "overlap" in result.content[0].text
+
+
+async def test_supplied_deaths_can_split_age_zero(call_tool, monkeypatch):
+    async def fake_loader(http=None):
+        return ghe_table()
+
+    monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
+    deaths = [{"age_group": "0", "deaths": 10}, {"age_group": "1-4", "deaths": 2}]
+    split = (
+        await call_tool(
+            "compute_years_of_life_lost", {"deaths": deaths, "infant_deaths": {"neonatal": 6, "postneonatal": 4}}
+        )
+    ).structured_content
+    assert split["yll_total"] == pytest.approx(
+        6 * FAKE_GHE["Neonatal"] + 4 * FAKE_GHE["Postneonatal"] + 2 * FAKE_GHE["1-4"]
+    )
+    assert split["by_age"][0]["method"] == "neonatal and postneonatal deaths valued separately"
+    bad = await call_tool(
+        "compute_years_of_life_lost", {"deaths": deaths, "infant_deaths": {"neonatal": 6, "postneonatal": 5}}
+    )
+    assert bad.is_error and "add up to 11" in bad.content[0].text
