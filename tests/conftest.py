@@ -44,6 +44,18 @@ def isolated_cache(request, tmp_path, monkeypatch):
     _api.use_api(None)
 
 
+@pytest.fixture(autouse=True)
+def no_network(request, monkeypatch):
+    """Make an offline test fail at once if it reaches for the network; only live tests may call WHO."""
+    if "live" in request.keywords:
+        return
+
+    async def refuse(self, http_request):
+        raise RuntimeError(f"An offline test tried to reach {http_request.url}; use a mocked transport.")
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", refuse)
+
+
 FIXTURES = Path(__file__).parent / "fixtures" / "who_europe"
 
 
