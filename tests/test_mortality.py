@@ -95,17 +95,22 @@ PART2 = [
     # A country-year whose all-causes row is missing from the file (Moldova 2005 here, invented).
     row("4260", 2005, "104", "I219", 1, "00", {18: 4}),
 ]
-# Kyrgyzstan 1995 in the ICD-9 Basic Tabulation List.
-ICD9 = [row("4184", 1995, "09B", "B00", 2, "00", {22: 8}), row("4184", 1995, "09B", "B27", 2, "00", {22: 3})]
+# Kyrgyzstan 1995 in the ICD-9 Basic Tabulation List, and Greece 2011, which still reported in ICD-9.
+ICD9 = [
+    row("4184", 1995, "09B", "B00", 2, "00", {22: 8}),
+    row("4184", 1995, "09B", "B27", 2, "00", {22: 3}),
+    row("4140", 2011, "09B", "B00", 1, "01", {20: 6, 23: 5}),
+    row("4140", 2011, "09B", "B27", 1, "01", {23: 2}),
+]
 
 
 @pytest.fixture
 def wmd_files():
-    served = {
+    served = {f"{name}.zip": zipped(name, []) for name, _first, _last in _wmd.ICD10_PARTS}
+    served |= {
         "morticd10_part5.zip": zipped("Morticd10_part5", PART5),
         "morticd10_part2.zip": zipped("Morticd10_part2", PART2),
         "morticd09.zip": zipped("Morticd09", ICD9),
-        "morticd10_part1.zip": zipped("Morticd10_part1", []),
     }
     requests = []
 
@@ -382,3 +387,11 @@ async def test_a_missing_all_causes_row_is_an_error_and_never_zero(wmd_files, ca
     one = (await call_tool("get_deaths_by_age", {"country": "MDA", "year": 2005, "cause": "I21"})).structured_content
     assert one["total"] == 4 and one["all_causes_total"] is None and one["share_of_all_deaths"] is None
     assert any("no all-causes row" in note for note in one["notes"])
+
+
+async def test_a_late_icd9_year_is_found_in_the_icd9_file(wmd_files, call_tool):
+    """Greece 2011 to 2013 are in the ICD-9 file, which used to be tried only for years up to 2010."""
+    data = (await call_tool("get_deaths_by_age", {"country": "GRC", "year": 2011})).structured_content
+    assert data["total"] == 11 and data["cause"]["icd_list"] == "09B"
+    assert "morticd09.zip" in data["source"]["citation"]
+    assert wmd_files.requests == ["morticd10_part3.zip", "morticd09.zip"]

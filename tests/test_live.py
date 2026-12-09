@@ -85,3 +85,20 @@ async def test_all_causes_for_portugal_2004_and_2005(call_tool):
     assert (await call_tool("get_deaths_by_age", {"country": "PRT", "year": 2005})).structured_content[
         "total"
     ] == 107839
+
+
+async def test_greece_2011_to_2013_come_from_the_icd9_file(call_tool):
+    """HFAMDB_98 holds Greece for 2011 and 2012; 2013 is checked against the raw file alone (2026-12-09)."""
+    api = (
+        await call_tool(
+            "get_measure_data",
+            {"measure_code": "HFAMDB_98", "countries": ["GRC"], "years": "2011-2012", "sex": ["ALL"]},
+        )
+    ).structured_content
+    hfa = {r["year"]: r["value"] for r in api["rows"]}
+    expected = {2011: 111099, 2012: 116668, 2013: 111794}
+    assert hfa == {2011: 111099, 2012: 116668}
+    for year, deaths in expected.items():
+        raw = (await call_tool("get_deaths_by_age", {"country": "GRC", "year": year})).structured_content
+        assert raw["total"] == deaths and raw["cause"]["icd_list"] == "09B", year
+        assert "morticd09.zip" in raw["source"]["citation"]

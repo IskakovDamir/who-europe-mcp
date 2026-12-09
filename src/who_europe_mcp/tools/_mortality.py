@@ -29,14 +29,15 @@ def use_files(files: _wmd.MortalityFiles | None) -> None:
 
 
 async def load_year(country: str, year: int) -> tuple[tuple[str, str, str], list[_wmd.Row], list[dict[str, Any]]]:
-    """Rows for one country and year, looking in the ICD-10 part for that year and then in the ICD-9 file."""
+    """Rows for one country and year, looking in the ICD-10 part for that year and then in the ICD-9 file.
+
+    The ICD-9 file is tried for every year, because some countries kept ICD-9 long after others had moved to ICD-10
+    (the file holds Greece up to 2013).
+    """
     iso3, code, name = _wmd.resolve_country(country)
     files = get_files()
     tried: list[tuple[str, list[_wmd.Row], dict[str, Any]]] = []
-    candidates = [_wmd.file_for_year(int(year))]
-    if int(year) <= 2010:
-        candidates.append(_wmd.ICD9_FILE)
-    for file_name in candidates:
+    for file_name in (_wmd.file_for_year(int(year)), _wmd.ICD9_FILE):
         rows, meta = await files.rows(file_name, code)
         year_rows = [r for r in rows if r.year == int(year)]
         if year_rows:
