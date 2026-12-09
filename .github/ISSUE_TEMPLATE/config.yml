@@ -1,5 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: Scverse Community Forum
-    url: https://discourse.scverse.org/
-    about: If you have questions about “How to do X”, please ask them here.
+  - name: Contributing guide
+    url: https://github.com/IskakovDamir/who-europe-mcp/blob/main/CONTRIBUTING.md
+    about: What helps most in a report, and how to work on the code.
