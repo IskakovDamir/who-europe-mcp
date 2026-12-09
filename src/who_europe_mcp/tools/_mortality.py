@@ -7,7 +7,7 @@ from typing import Any
 
 from who_europe_mcp import _wmd, _wmd_docs
 from who_europe_mcp._http import SourceError
-from who_europe_mcp._source import mortality_caveats, utc_now, wmd_source
+from who_europe_mcp._source import external_causes_caveat, mortality_caveats, utc_now, wmd_source
 from who_europe_mcp._util import year_ranges
 from who_europe_mcp.mcp import mcp
 
@@ -53,6 +53,21 @@ async def load_year(country: str, year: int) -> tuple[tuple[str, str, str], list
     )
 
 
+def _is_icd10_request(cause: str) -> bool:
+    """Whether ``cause`` is written as ICD-10 codes or ranges, as opposed to "all" or a list-specific code."""
+    return cause.strip().lower() not in ("all", "all causes", "*") and ":" not in cause
+
+
+def _external_caveat(rows: list[_wmd.Row], icd_list: str, where: str) -> str | None:
+    """WHO's caveat when Y34 and Y349 hold most of the external-cause deaths of a country-year."""
+    if icd_list not in _wmd.DETAILED_LISTS:
+        return None
+    lump, external = _wmd.external_lump(rows, icd_list)
+    if sum(lump.values()) * 2 <= external:
+        return None
+    return external_causes_caveat(where, lump, external)
+
+
 def _sex_codes(sex: str) -> tuple[str, ...]:
     key = (sex or "ALL").strip().upper()
     if key not in _wmd.SEXES:
@@ -93,9 +108,18 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     spec = cause.strip().lower()
     if icd_list == "101" and spec not in ("all", "all causes", "*") and ":" not in spec:
         list1 = (await _wmd_docs.load(get_files().http))["101"]
-    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=f"{name} in {int(year)}")
+    where = f"{name} in {int(year)}"
+    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=where)
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
+    lumped = None
+    if _is_icd10_request(cause):
+        some_external, all_external = _wmd.inside_external_causes(cause)
+        narrower = some_external and not _wmd.covers_external_causes(cause)
+        lumped = _external_caveat(rows, icd_list, where) if narrower else None
+        if lumped and all_external and aggregate["total"] == 0:
+            # The deaths exist under Y34 or Y349, so a count of 0 would be wrong.
+            raise SourceError(f"The files hold no deaths under {cause.strip().upper()} for {where}. {lumped}")
     all_rows = _wmd.all_cause_rows(rows, icd_list)
     all_total = sum(r.deaths[0] or 0 for r in all_rows if r.sex in sexes) if all_rows else None
     ill_defined = None
@@ -122,6 +146,11 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
         )
     if not selected:
         notes.append("No rows matched: either no deaths were recorded for this cause or the code is not in this list.")
+    if lumped:
+        notes.append(
+            "Most external-cause deaths of this country-year are coded to Y34 or Y349 without detail, so a count for "
+            "a narrower external cause is incomplete. WHO's statement and the counts are in source.caveats."
+        )
     if aggregate["merged"]:
         notes.append("Rows used different age formats, so age groups were merged to the coarsest common grouping.")
     if aggregate["age_groups"] and age_sum + aggregate["unspecified_age"] != aggregate["total"]:
@@ -152,7 +181,7 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
         "source": wmd_source(
             files=metas,
             retrieved_at=retrieved_at,
-            caveats=mortality_caveats([iso3], is_mortality=True),
+            caveats=[*mortality_caveats([iso3], is_mortality=True), *([lumped] if lumped else [])],
         ),
     }
 
@@ -201,6 +230,10 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
                 entry["btl_items"] = names[code]["btl_items"]
         return entry
 
+    caveats = []
+    if not prefix or prefix.strip().upper()[:1] in ("V", "W", "X", "Y"):
+        lumped = _external_caveat(rows, icd_list, f"{name} in {int(year)}")
+        caveats = [lumped] if lumped else []
     return {
         "country": {"iso3": iso3, "wmd_code": code, "name": name},
         "year": int(year),
@@ -211,5 +244,5 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
         "returned": min(limit, len(ranked)),
         "causes": [describe(c, d) for c, d in ranked[:limit]],
         "note": note,
-        "source": wmd_source(files=metas, retrieved_at=retrieved_at),
+        "source": wmd_source(files=metas, retrieved_at=retrieved_at, caveats=caveats),
     }

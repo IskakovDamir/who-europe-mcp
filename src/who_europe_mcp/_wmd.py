@@ -329,6 +329,34 @@ def partial_categories(spec: str, codes: Iterable[str]) -> list[str]:
     return sorted(partial)
 
 
+def inside_external_causes(spec: str) -> tuple[bool, bool]:
+    """Whether any part, and whether every part, of an ICD-10 ``spec`` lies inside the external causes (V to Y)."""
+    inside = [lo[0] in "VWXY" and hi[0] in "VWXY" for _part, lo, hi in parse_ranges(spec)]
+    return any(inside), all(inside)
+
+
+def covers_external_causes(spec: str) -> bool:
+    """Whether one part of ``spec`` covers all external causes, V01 to Y89."""
+    return any(lo <= ("V", 1, -1) and ("Y", 89, 10) <= hi for _part, lo, hi in parse_ranges(spec))
+
+
+def external_lump(rows: list[Row], icd_list: str) -> tuple[dict[str, int], int]:
+    """Deaths coded Y34 and Y349, and deaths from all external causes (V01-Y89), all sexes together.
+
+    WHO's documentation says that Y34 and Y349 hold all external-cause deaths of a country that did not report
+    detailed external causes, so a large share there means that narrower external causes cannot be counted.
+    """
+    lump: dict[str, int] = {}
+    external = 0
+    for code, deaths in deaths_by_code(rows, icd_list).items():
+        match = _ICD10.match(code)
+        if match and ("V", 0) <= (match.group(1), int(match.group(2))) <= ("Y", 89):
+            external += deaths
+            if code in ("Y34", "Y349") and deaths:
+                lump[code] = deaths
+    return lump, external
+
+
 def deaths_by_code(rows: list[Row], icd_list: str) -> Counter[str]:
     """All-ages deaths of every cause code of ``icd_list``, all sexes together."""
     totals: Counter[str] = Counter()

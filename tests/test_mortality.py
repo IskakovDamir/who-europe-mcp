@@ -73,6 +73,12 @@ PART5 = [
     # Uzbekistan 2019 in format 01 (85+) with three-character codes (list 103); infant format 08 has no breakdown.
     row("4335", 2019, "103", "I21", 1, "01", {18: 3, 23: 4}, infant=("1", "", "", ""), im_frmat="08"),
     row("4335", 2019, "103", "AAA", 1, "01", {2: 1, 18: 3, 23: 4}, infant=("1", "", "", ""), im_frmat="08"),
+    # Slovakia 2019 (invented) reports every external-cause death under Y34, and Bosnia and Herzegovina 2019 nearly all.
+    row("4274", 2019, "103", "Y34", 1, "01", {18: 9}),
+    row("4274", 2019, "103", "AAA", 1, "01", {18: 9}),
+    row("4025", 2019, "103", "Y34", 1, "01", {18: 8}),
+    row("4025", 2019, "103", "X70", 1, "01", {16: 1}),
+    row("4025", 2019, "103", "AAA", 1, "01", {16: 1, 18: 8}),
     # Finland 2020 (list 103) codes COVID-19 as U07 without a fourth character.
     row("4070", 2020, "103", "U07", 1, "01", {22: 5}),
     row("4070", 2020, "103", "U07", 2, "01", {23: 3}),
@@ -210,6 +216,20 @@ async def test_infant_split_and_format_01(wmd_files, call_tool):
     assert uzb["cause"]["icd_list"] == "103"
 
 
+@pytest.fixture
+def fake_ghe(monkeypatch):
+    """Replace the WHO GHE loader with invented values, so that no test downloads WHO's PDF."""
+    from who_europe_mcp import _yll
+
+    values = dict(zip(_yll.GHE_LABELS, [90.0, 89.5, 88.0] + [85.0 - 5 * i for i in range(16)] + [4.0], strict=True))
+
+    async def fake_loader(http=None):
+        return _yll.LifeTable(name="who_ghe", citation="invented", obtained_from="test", group_values=values)
+
+    monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
+    return values
+
+
 # Invented names in the documented layout; the real tables are read from WHO's documentation at run time.
 FAKE_LIST1 = {
     "1000": {"name": "Everything", "icd10": ""},
@@ -298,15 +318,8 @@ async def test_list_mortality_causes(wmd_files, call_tool):
     assert [c["code"] for c in data["causes"]] == ["I219", "I251"]
 
 
-async def test_yll_from_registered_deaths(wmd_files, call_tool, monkeypatch):
-    from who_europe_mcp import _yll
-
-    values = dict(zip(_yll.GHE_LABELS, [90.0, 89.5, 88.0] + [85.0 - 5 * i for i in range(16)] + [4.0], strict=True))
-
-    async def fake_loader(http=None):
-        return _yll.LifeTable(name="who_ghe", citation="invented", obtained_from="test", group_values=values)
-
-    monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
+async def test_yll_from_registered_deaths(wmd_files, call_tool, fake_ghe):
+    values = fake_ghe
     data = (
         await call_tool("compute_years_of_life_lost", {"country": "KAZ", "year": 2019, "cause": "I20-I25"})
     ).structured_content
@@ -346,7 +359,7 @@ async def test_ill_defined_share_for_icd9_lists(wmd_files, call_tool):
     assert data["ill_defined_share"] == 0.0
 
 
-async def test_a_four_character_cause_is_refused_where_the_country_reports_three(wmd_files, call_tool, monkeypatch):
+async def test_a_four_character_cause_is_refused_where_the_country_reports_three(wmd_files, call_tool, fake_ghe):
     """Finland 2020 holds COVID-19 as bare U07, so U07.1-U07.2 used to return 0 deaths with "No rows matched"."""
     for cause in ("U07.1-U07.2", "U07.1"):
         refused = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": cause})
@@ -423,3 +436,44 @@ async def test_list_10m_is_read_as_a_detailed_list(wmd_files, call_tool):
     assert {c["code"]: c["deaths"] for c in heart["cause"]["top_codes"]} == {"I219": 4, "I21": 3}
     causes = (await call_tool("list_mortality_causes", {"country": "NLD", "year": 1996})).structured_content
     assert causes["icd_list"] == "10M" and causes["all_causes_code"] == "AAA"
+
+
+async def test_external_causes_lumped_under_y34_carry_whos_caveat(wmd_files, call_tool, fake_ghe):
+    """Slovakia 2007 returned 0 suicides and Bosnia and Herzegovina 2019 returned 7 with no word about Y34."""
+    from who_europe_mcp._source import EXTERNAL_CAUSES_SENTENCE
+
+    refused = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": "X60-X84"})
+    assert refused.is_error
+    text = refused.content[0].text
+    assert "The files hold no deaths under X60-X84 for Slovakia in 2019." in text
+    assert EXTERNAL_CAUSES_SENTENCE in text
+    assert "has 9 of its 9 deaths from external causes" in text and "under Y34" in text
+    assert "Ask for V01-Y89" in text
+
+    args = {"country": "BIH", "year": 2019, "cause": "X60-X84"}
+    data = (await call_tool("get_deaths_by_age", args)).structured_content
+    assert data["total"] == 1
+    caveat = data["source"]["caveats"][-1]
+    assert EXTERNAL_CAUSES_SENTENCE in caveat and "Bosnia and Herzegovina in 2019 has 8 of its 9 deaths" in caveat
+    assert any("Y34 or Y349" in note for note in data["notes"])
+
+    yll = (await call_tool("compute_years_of_life_lost", args)).structured_content
+    assert any(EXTERNAL_CAUSES_SENTENCE in c for c in yll["source"]["caveats"])
+    refused_yll = await call_tool("compute_years_of_life_lost", {"country": "SVK", "year": 2019, "cause": "X60-X84"})
+    assert refused_yll.is_error and EXTERNAL_CAUSES_SENTENCE in refused_yll.content[0].text
+
+    # A range that holds Y34 without covering all external causes is answered with the caveat.
+    undetermined = (
+        await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": "Y10-Y34"})
+    ).structured_content
+    assert undetermined["total"] == 9 and EXTERNAL_CAUSES_SENTENCE in undetermined["source"]["caveats"][-1]
+    # All external causes together are complete, and so are other chapters and countries without the lump.
+    everything = (
+        await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": "V01-Y89"})
+    ).structured_content
+    assert everything["total"] == 9 and not any("Y34" in c for c in everything["source"]["caveats"])
+    kaz = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "X60-X84"})
+    assert not kaz.is_error and kaz.structured_content["total"] == 0
+    assert not any("Y34" in c for c in kaz.structured_content["source"]["caveats"])
+    listed = (await call_tool("list_mortality_causes", {"country": "BIH", "year": 2019})).structured_content
+    assert any(EXTERNAL_CAUSES_SENTENCE in c for c in listed["source"]["caveats"])

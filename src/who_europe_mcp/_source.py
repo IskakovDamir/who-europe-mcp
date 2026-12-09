@@ -82,6 +82,25 @@ REGISTRATION_CAVEAT = (
 )
 
 
+# The note under Table 9 of WHO's documentation for the raw files (WHO_Mortality_Database_Documentation.pdf), quoted
+# word for word. The live tests check it against the PDF that WHO serves.
+EXTERNAL_CAUSES_SENTENCE = (
+    "In the absence of data on detailed external causes, the codes Y34 and Y349 represent respectively the sum of "
+    "all deaths due to external causes (V00-Y89) in countries reporting with list 103 and 104."
+)
+
+
+def external_causes_caveat(where: str, lump: dict[str, int], external: int) -> str:
+    """WHO's caveat on external causes lumped under Y34 or Y349, with the counts of one country-year."""
+    codes = " and ".join(sorted(lump))
+    return (
+        f'WHO\'s documentation for the WHO Mortality Database says under Table 9: "{EXTERNAL_CAUSES_SENTENCE}" '
+        f"{where} has {sum(lump.values()):,} of its {external:,} deaths from external causes (V01-Y89, all sexes "
+        f"together) under {codes}, so the files cannot give a narrower external cause for those deaths. Ask for "
+        "V01-Y89 to get all external causes together."
+    )
+
+
 YLL_CAVEAT = (
     "WHO does not publish these years of life lost. The server computes them from the deaths and the life table "
     "named in this block, undiscounted and without age weighting."

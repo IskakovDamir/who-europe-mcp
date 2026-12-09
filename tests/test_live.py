@@ -132,3 +132,35 @@ async def test_a_missing_year_names_the_years_that_exist(call_tool):
     result = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2019})
     assert result.is_error
     assert "They hold Turkmenistan for 1981-1982, 1985-2015." in result.content[0].text
+
+
+async def test_external_causes_lumped_under_y34(call_tool):
+    """Slovakia 2007 holds all 2,968 external-cause deaths under Y34, Bosnia and Herzegovina 2019 918 of 927."""
+    from who_europe_mcp._source import EXTERNAL_CAUSES_SENTENCE
+
+    refused = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2007, "cause": "X60-X84"})
+    assert refused.is_error and "has 2,968 of its 2,968 deaths from external causes" in refused.content[0].text
+    args = {"country": "BIH", "year": 2019, "cause": "X60-X84"}
+    data = (await call_tool("get_deaths_by_age", args)).structured_content
+    assert data["total"] == 7
+    assert "has 918 of its 927 deaths from external causes" in data["source"]["caveats"][-1]
+    everything = (
+        await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2019, "cause": "V01-Y89"})
+    ).structured_content
+    assert everything["total"] == 927
+    yll = (await call_tool("compute_years_of_life_lost", args)).structured_content
+    assert any(EXTERNAL_CAUSES_SENTENCE in c for c in yll["source"]["caveats"])
+
+
+async def test_statements_quoted_from_whos_documentation_are_in_the_pdf():
+    """The sentences this server attributes to WHO's documentation are read from the PDF that WHO serves."""
+    from who_europe_mcp import _wmd_docs
+    from who_europe_mcp._source import EXTERNAL_CAUSES_SENTENCE
+
+    text, source = await _wmd_docs.documentation_text()
+    flat = " ".join(text.split())
+    assert source["url"].startswith("https://cdn.who.int/")
+    assert EXTERNAL_CAUSES_SENTENCE in flat
+    assert "10M ICD10 3 and 4 (detailed) character list." in flat
+    assert "CH00 A00-Y89 ALL CAUSES OF DEATH" in flat
+    assert 'cause "AAA" refers to total deaths from all causes combined' in flat

@@ -210,17 +210,9 @@ async def _download_documentation(http: HttpClient) -> tuple[str, Any]:
         return match.group(0), await http.get(match.group(0))
 
 
-async def load(http: HttpClient | None = None) -> dict[str, Any]:
-    """Return {"101": ..., "09B": ..., "source": ...}, reading WHO's documentation once and caching the result."""
-    http = http or HttpClient(timeout=120.0)
-    folder = _cache.cache_dir() / "who-mortality-database"
-    folder.mkdir(parents=True, exist_ok=True)
-    parsed_path = folder / "documentation_lists.json"
-    if parsed_path.exists():
-        cached = json.loads(parsed_path.read_text())
-        if cached.get("parser") == PARSER_VERSION:
-            return cached
-    url, response = await _download_documentation(http)
+async def documentation_text(http: HttpClient | None = None) -> tuple[str, dict[str, Any]]:
+    """Download WHO's documentation and return the text of its PDF with the URL, date and checksum of the file."""
+    url, response = await _download_documentation(http or HttpClient(timeout=120.0))
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         pdfs = [m for m in archive.namelist() if m.lower().endswith(".pdf")]
         if not pdfs:
@@ -229,16 +221,30 @@ async def load(http: HttpClient | None = None) -> dict[str, Any]:
     from pypdf import PdfReader
 
     text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages)
+    source = {
+        "url": url,
+        "last_modified": response.headers.get("last-modified"),
+        "pdf_sha256": hashlib.sha256(data).hexdigest(),
+    }
+    return text, source
+
+
+async def load(http: HttpClient | None = None) -> dict[str, Any]:
+    """Return {"101": ..., "09B": ..., "source": ...}, reading WHO's documentation once and caching the result."""
+    folder = _cache.cache_dir() / "who-mortality-database"
+    folder.mkdir(parents=True, exist_ok=True)
+    parsed_path = folder / "documentation_lists.json"
+    if parsed_path.exists():
+        cached = json.loads(parsed_path.read_text())
+        if cached.get("parser") == PARSER_VERSION:
+            return cached
+    text, source = await documentation_text(http)
     result = {
         "parser": PARSER_VERSION,
         "101": parse_list1(text),
         "09B": parse_btl(text),
         "09N": {**parse_btl(text), **parse_table6(text)},
-        "source": {
-            "url": url,
-            "last_modified": response.headers.get("last-modified"),
-            "pdf_sha256": hashlib.sha256(data).hexdigest(),
-        },
+        "source": source,
     }
     parsed_path.write_text(json.dumps(result))
     return result
