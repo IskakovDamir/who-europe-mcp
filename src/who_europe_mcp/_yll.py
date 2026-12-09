@@ -283,6 +283,12 @@ def _ghe_value(table: LifeTable, group: AgeGroup) -> tuple[float, str]:
         return mean, "age 0 without a neonatal breakdown: mean of the neonatal and postneonatal values"
     if start >= 85:
         return values["85+"], "85+ value"
+    if start == 0:
+        raise SourceError(
+            f"The age group {group.label} cannot be valued with the WHO GHE loss function, which has one value for "
+            'the first year of life and another for ages 1 to 4. Give the deaths of age "0" and of ages "1-4" as '
+            "two rows, and any older ages in five-year groups."
+        )
     if end is None:
         raise SourceError(
             f"The open age group {group.label} is wider than the WHO GHE loss function allows: it splits ages from "

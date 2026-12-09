@@ -191,3 +191,46 @@ async def test_supplied_deaths_can_split_age_zero(call_tool, monkeypatch):
         "compute_years_of_life_lost", {"deaths": deaths, "infant_deaths": {"neonatal": 6, "postneonatal": 5}}
     )
     assert bad.is_error and "add up to 11" in bad.content[0].text
+
+
+async def test_a_group_that_joins_age_zero_to_older_ages_is_explained(call_tool, monkeypatch):
+    """deaths=[{"age_group": "0-4", ...}] failed with a KeyError, which reached the agent as a bare error."""
+
+    async def fake_loader(http=None):
+        return ghe_table()
+
+    monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
+    for label in ("0-4", "0-14", "0+"):
+        result = await call_tool("compute_years_of_life_lost", {"deaths": [{"age_group": label, "deaths": 10}]})
+        assert result.is_error, label
+        text = result.content[0].text
+        assert f"The age group {label} cannot be valued with the WHO GHE loss function" in text
+        assert 'Give the deaths of age "0" and of ages "1-4" as two rows' in text
+    split = await call_tool(
+        "compute_years_of_life_lost",
+        {"deaths": [{"age_group": "0", "deaths": 4}, {"age_group": "1-4", "deaths": 6}]},
+    )
+    assert not split.is_error and split.structured_content["deaths_used"] == 10
+
+
+async def test_negative_counts_are_refused(call_tool, monkeypatch):
+    """Negative deaths were accepted and gave negative years of life lost."""
+
+    async def fake_loader(http=None):
+        return ghe_table()
+
+    monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
+    negative = await call_tool("compute_years_of_life_lost", {"deaths": [{"age_group": "50-54", "deaths": -3}]})
+    assert negative.is_error
+    assert "The deaths of age group 50-54 must be a number that is zero or more; got -3" in negative.content[0].text
+    deaths = [{"age_group": "0", "deaths": 2}, {"age_group": "50-54", "deaths": 3}]
+    unknown_age = await call_tool("compute_years_of_life_lost", {"deaths": deaths, "unspecified_age_deaths": -1})
+    assert unknown_age.is_error and "unspecified_age_deaths must be a number that is zero or more" in (
+        unknown_age.content[0].text
+    )
+    infant = await call_tool(
+        "compute_years_of_life_lost", {"deaths": deaths, "infant_deaths": {"neonatal": 3, "postneonatal": -1}}
+    )
+    assert infant.is_error and "Postneonatal deaths must be a number that is zero or more" in infant.content[0].text
+    backwards = await call_tool("compute_years_of_life_lost", {"deaths": [{"age_group": "54-50", "deaths": 1}]})
+    assert backwards.is_error and "ends before it starts" in backwards.content[0].text

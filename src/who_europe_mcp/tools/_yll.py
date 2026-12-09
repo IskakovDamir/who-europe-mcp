@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Any
 
@@ -44,6 +45,14 @@ async def _table(
     raise SourceError(f'Unknown life_table {life_table!r}. Use "who_ghe" (default), "gbd" or "custom".')
 
 
+def _count(value: Any, what: str) -> float:
+    """A number of deaths, which has to be a finite number that is zero or more."""
+    number = float(value)
+    if not math.isfinite(number) or number < 0:
+        raise SourceError(f"{what} must be a number that is zero or more; got {value!r}.")
+    return number
+
+
 def _groups(rows: list[dict[str, Any]]) -> list[_yll.AgeGroup]:
     groups = []
     for row in rows:
@@ -52,12 +61,17 @@ def _groups(rows: list[dict[str, Any]]) -> list[_yll.AgeGroup]:
                 start, end = int(row["age_start"]), (None if row.get("age_end") is None else int(row["age_end"]))
             else:
                 start, end = _yll.parse_age_group(row["age_group"])
-            groups.append(_yll.AgeGroup(start, end, float(row["deaths"])))
+            deaths = float(row["deaths"])
         except (KeyError, TypeError, ValueError) as exc:
             raise SourceError(
                 'Each deaths row needs "deaths" and either "age_group" ("0", "1-4", "85+") or "age_start" and '
                 f'"age_end"; could not read {row!r}.'
             ) from exc
+        if start < 0 or (end is not None and end < start):
+            raise SourceError(f"The age group in {row!r} ends before it starts or starts below age 0.")
+        groups.append(
+            _yll.AgeGroup(start, end, _count(deaths, f"The deaths of age group {row.get('age_group', start)}"))
+        )
     groups.sort(key=lambda g: g.start)
     for a, b in zip(groups, groups[1:], strict=False):
         if a.end is None or a.end >= b.start:
@@ -71,6 +85,7 @@ def _supplied_infant(groups: list[_yll.AgeGroup], infant_deaths: dict[str, float
         neonatal, postneonatal = float(infant_deaths["neonatal"]), float(infant_deaths["postneonatal"])
     except (KeyError, TypeError, ValueError) as exc:
         raise SourceError('infant_deaths must be {"neonatal": number, "postneonatal": number}.') from exc
+    neonatal, postneonatal = _count(neonatal, "Neonatal deaths"), _count(postneonatal, "Postneonatal deaths")
     age0 = [g for g in groups if g.start == 0 and g.end == 0]
     if not age0:
         raise SourceError('infant_deaths needs an age group "0" in deaths to split.')
@@ -119,23 +134,32 @@ async def compute_years_of_life_lost(
     Example call: compute_years_of_life_lost(country="KGZ", year=2019, cause="I20-I25")
     """
     computed_at = utc_now()
-    table = await _table(life_table, life_table_path, custom_life_table, custom_citation)
     infant = None
     deaths_source: dict[str, Any] | str
     query: dict[str, Any] = {}
+    # The deaths are read before the life table, so that a refusal about them needs no download of the table.
     if deaths:
         groups = _groups(deaths)
         deaths_source = "deaths supplied in the tool call"
-        unspecified = float(unspecified_age_deaths or 0)
+        unspecified = _count(unspecified_age_deaths or 0, "unspecified_age_deaths")
         if infant_deaths is not None:
             infant = _supplied_infant(groups, infant_deaths)
     else:
         if not country or year is None:
             raise SourceError("Give country and year (to read deaths from the WHO Mortality Database) or deaths.")
         data = await get_deaths_by_age(country=country, year=int(year), cause=cause, sex=sex)
+        place = f"{data['country']['name']} in {data['year']}"
+        if data["total"] == 0:
+            raise SourceError(
+                f"The WHO Mortality Database files hold no deaths for {place} under the cause {cause!r} "
+                f"({data['cause']['matched']}; sex {data['sex']}), so there are no years of life lost to compute. "
+                "list_mortality_causes shows the codes that have deaths."
+            )
         if not data["age_groups"]:
             raise SourceError(
-                f"{data['country']['name']} reports no age breakdown for {year}, so YLL cannot be computed."
+                f"{place} reports its {data['total']:,} deaths for this cause without a breakdown by age (age "
+                f"format {', '.join(data['age_format']['codes'])}: {data['age_format']['description']}), so YLL "
+                "cannot be computed from the files."
             )
         groups = [_yll.AgeGroup(g["age_start"], g["age_end"], g["deaths"]) for g in data["age_groups"]]
         infant = data["infant"]
@@ -148,6 +172,7 @@ async def compute_years_of_life_lost(
             "cause": data["cause"],
             "ill_defined_share": data["ill_defined_share"],
         }
+    table = await _table(life_table, life_table_path, custom_life_table, custom_citation)
     result = _yll.compute(
         table, groups, infant=infant, unspecified_age_deaths=unspecified, unspecified_age=unspecified_age
     )

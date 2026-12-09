@@ -537,3 +537,17 @@ async def test_retrieved_at_is_the_time_the_file_was_downloaded(wmd_files, call_
         assert source["files"][0]["downloaded_at"] == downloaded, tool
         assert f"Accessed {accessed_date(downloaded)}." in source["citation"], tool
     assert wmd_files.requests.count("morticd10_part5.zip") == 1
+
+
+async def test_yll_tells_no_deaths_from_no_age_breakdown(wmd_files, call_tool):
+    """A cause with zero deaths was reported as a country that gives no age breakdown."""
+    nothing = await call_tool("compute_years_of_life_lost", {"country": "KGZ", "year": 1995, "cause": "09B:B55"})
+    assert nothing.is_error
+    text = nothing.content[0].text
+    assert "hold no deaths for Kyrgyzstan in 1995 under the cause '09B:B55'" in text
+    assert "list_mortality_causes" in text and "breakdown" not in text
+    # Portugal 2004 has deaths in age format 09, which has no columns by age.
+    no_ages = await call_tool("compute_years_of_life_lost", {"country": "PRT", "year": 2004})
+    assert no_ages.is_error
+    text = no_ages.content[0].text
+    assert "Portugal in 2004 reports its 120 deaths for this cause without a breakdown by age (age format 09" in text
