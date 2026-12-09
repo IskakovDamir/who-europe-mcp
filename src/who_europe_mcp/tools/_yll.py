@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import math
 import os
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from who_europe_mcp import _yll
 from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import utc_now, yll_source
 from who_europe_mcp.mcp import mcp
 from who_europe_mcp.tools._mortality import get_deaths_by_age
+from who_europe_mcp.tools._params import LIFE_TABLES, UNSPECIFIED_AGE, Cause, Sex, read_only
 
 GBD_ENV = "WHO_EUROPE_MCP_GBD_LIFE_TABLE"
 
@@ -42,7 +45,9 @@ async def _table(
                 'life_table="custom" needs custom_life_table rows such as {"age": 0, "life_expectancy": 86}.'
             )
         return _yll.custom_table(custom_life_table, custom_citation)
-    raise SourceError(f'Unknown life_table {life_table!r}. Use "who_ghe" (default), "gbd" or "custom".')
+    raise SourceError(
+        f"Unknown life_table {life_table!r}. Use one of {', '.join(LIFE_TABLES)}; who_ghe is the default."
+    )
 
 
 def _count(value: Any, what: str) -> float:
@@ -96,20 +101,69 @@ def _supplied_infant(groups: list[_yll.AgeGroup], infant_deaths: dict[str, float
     return {"neonatal": neonatal, "postneonatal": postneonatal, "age_0_deaths": age0[0].deaths, "consistent": True}
 
 
-@mcp.tool()
+@mcp.tool(annotations=read_only("Compute years of life lost"))
 async def compute_years_of_life_lost(
-    country: str | None = None,
-    year: int | None = None,
-    cause: str = "all",
-    sex: str = "ALL",
-    deaths: list[dict[str, Any]] | None = None,
-    unspecified_age_deaths: float = 0,
-    life_table: str = "who_ghe",
-    life_table_path: str | None = None,
-    custom_life_table: list[dict[str, Any]] | None = None,
-    custom_citation: str | None = None,
-    unspecified_age: str = "redistribute",
-    infant_deaths: dict[str, float] | None = None,
+    country: Annotated[
+        str | None,
+        Field(
+            description="ISO3 code of the country whose registered deaths are read from the WHO Mortality Database, "
+            "for example KGZ. Leave it out when you supply deaths."
+        ),
+    ] = None,
+    year: Annotated[
+        int | None, Field(description="Calendar year of death, for example 2019. Needed together with country.")
+    ] = None,
+    cause: Cause = "all",
+    sex: Sex = "ALL",
+    deaths: Annotated[
+        list[dict[str, Any]] | None,
+        Field(
+            description='Your own deaths by age group, as rows such as {"age_group": "1-4", "deaths": 12} or '
+            '{"age_start": 85, "age_end": null, "deaths": 3}. With the who_ghe table give age "0" and "1-4" as '
+            "separate rows and older ages in five-year groups."
+        ),
+    ] = None,
+    unspecified_age_deaths: Annotated[
+        float, Field(description="Deaths of unknown age that belong to the deaths you supply; zero or more.")
+    ] = 0,
+    life_table: Annotated[
+        str,
+        Field(
+            description="Reference life table: who_ghe (WHO Global Health Estimates standard loss function, the "
+            "default), gbd (a CSV you downloaded from IHME, see life_table_path) or custom (rows in "
+            "custom_life_table).",
+            json_schema_extra={"enum": list(LIFE_TABLES)},
+        ),
+    ] = "who_ghe",
+    life_table_path: Annotated[
+        str | None,
+        Field(description="Path on this machine of the GBD reference life table CSV, for life_table gbd."),
+    ] = None,
+    custom_life_table: Annotated[
+        list[dict[str, Any]] | None,
+        Field(
+            description='Rows for life_table custom, either {"age": 0, "life_expectancy": 86.0} by exact age or '
+            '{"age_group": "45-49", "loss_per_death": 40.1} for the age groups of your deaths.'
+        ),
+    ] = None,
+    custom_citation: Annotated[
+        str | None, Field(description="Citation of the custom life table, repeated in the answer.")
+    ] = None,
+    unspecified_age: Annotated[
+        str,
+        Field(
+            description="What to do with deaths of unknown age: redistribute spreads them over the age groups in "
+            "proportion to the deaths of known age, exclude leaves them out.",
+            json_schema_extra={"enum": list(UNSPECIFIED_AGE)},
+        ),
+    ] = "redistribute",
+    infant_deaths: Annotated[
+        dict[str, float] | None,
+        Field(
+            description='With your own deaths, the split of age group "0" as {"neonatal": n, "postneonatal": p}, '
+            "adding up to its deaths."
+        ),
+    ] = None,
 ) -> dict[str, Any]:
     """Compute years of life lost (YLL): deaths in each age group times the remaining life expectancy at that age.
 
@@ -134,6 +188,9 @@ async def compute_years_of_life_lost(
     Example call: compute_years_of_life_lost(country="KGZ", year=2019, cause="I20-I25")
     """
     computed_at = utc_now()
+    unspecified_age = (unspecified_age or "redistribute").strip().lower()
+    if unspecified_age not in UNSPECIFIED_AGE:
+        raise SourceError(f"Unknown unspecified_age {unspecified_age!r}. Use one of {', '.join(UNSPECIFIED_AGE)}.")
     infant = None
     deaths_source: dict[str, Any] | str
     query: dict[str, Any] = {}

@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from who_europe_mcp._api import get_api
 from who_europe_mcp._http import NotFoundError, SourceError
 from who_europe_mcp._source import utc_now, who_europe_source
 from who_europe_mcp._util import strip_html, unknown_code_message
 from who_europe_mcp.mcp import mcp
+from who_europe_mcp.tools._params import MeasureCode, read_only
 
 _WORD = re.compile(r"[a-z0-9]+")
 _CODE = re.compile(r"^[A-Za-z0-9]+_[A-Za-z0-9_]+$")
@@ -56,7 +59,7 @@ def rank_measures(query: str, measures: list[dict[str, Any]]) -> tuple[list[dict
     return [s[3] for s in pool], ("all_words" if complete else "some_words")
 
 
-@mcp.tool()
+@mcp.tool(annotations=read_only("List WHO/Europe data sets"))
 async def list_datasets() -> dict[str, Any]:
     """List the data sets of the WHO/Europe Data Warehouse with their codes and last update dates.
 
@@ -88,8 +91,18 @@ async def list_datasets() -> dict[str, Any]:
     }
 
 
-@mcp.tool()
-async def search_measures(query: str, data_set: str | None = None, limit: int = 20) -> dict[str, Any]:
+@mcp.tool(annotations=read_only("Search WHO/Europe indicators"))
+async def search_measures(
+    query: Annotated[str, Field(description="Words from the indicator name, or a measure code such as HFAMDB_98.")],
+    data_set: Annotated[
+        str | None,
+        Field(
+            description="Code of the data set to search in, for example HFAMDB. list_datasets shows the codes. "
+            "Leave it out to search every data set."
+        ),
+    ] = None,
+    limit: Annotated[int, Field(description="Number of matches to return, from 1 to 100.")] = 20,
+) -> dict[str, Any]:
     """Find WHO/Europe indicators ("measures") by keywords or by code.
 
     The API has no search endpoint, so this searches a locally cached list of measure names (refreshed daily).
@@ -170,8 +183,8 @@ def _dimension(dim: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
-@mcp.tool()
-async def get_measure_metadata(measure_code: str) -> dict[str, Any]:
+@mcp.tool(annotations=read_only("Describe a WHO/Europe indicator"))
+async def get_measure_metadata(measure_code: MeasureCode) -> dict[str, Any]:
     """Describe one WHO/Europe indicator: unit, definition notes, data sets, countries with data and the year range.
 
     ``dimensions`` lists the values that have data: ``COUNTRY`` as country codes, ``COUNTRY_GRP`` as the country
@@ -224,8 +237,16 @@ async def get_measure_metadata(measure_code: str) -> dict[str, Any]:
     }
 
 
-@mcp.tool()
-async def list_countries(group: str | None = None) -> dict[str, Any]:
+@mcp.tool(annotations=read_only("List WHO/Europe countries and country groups"))
+async def list_countries(
+    group: Annotated[
+        str | None,
+        Field(
+            description="Group code whose member countries are wanted, for example CARINFONET or WHO_EURO. Leave it "
+            "out to list every country and every group."
+        ),
+    ] = None,
+) -> dict[str, Any]:
     """List the countries and country groups of the WHO/Europe Data Warehouse, or the members of one group.
 
     Group codes include WHO_EURO (WHO European Region, 53 Member States), EU_MEMBERS, CIS and CARINFONET (the

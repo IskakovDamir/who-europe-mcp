@@ -125,8 +125,8 @@ def resolve_country(country: str) -> tuple[str, str, str]:
         if entry["wmd_code"] == code:
             return iso3, code, entry["wmd_name"]
     raise SourceError(
-        f"Unknown country {country!r}. Use an ISO3 code of a WHO European Region country (for example KAZ) "
-        "or a numeric WHO Mortality Database country code."
+        f"Unknown country {country!r}. Use the ISO3 code of a country of the WHO European Region (for example "
+        "KAZ), CAN or USA, or the numeric WHO Mortality Database code of one of these countries."
     )
 
 

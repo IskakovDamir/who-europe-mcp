@@ -3,15 +3,27 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from who_europe_mcp._api import WhoEuropeApi, get_api
 from who_europe_mcp._http import NotFoundError, SourceError
 from who_europe_mcp._source import mortality_caveats, utc_now, who_europe_source
 from who_europe_mcp._util import unknown_code_message, year_filter, year_ranges
 from who_europe_mcp.mcp import mcp
+from who_europe_mcp.tools._params import (
+    SEX_VALUES,
+    Countries,
+    DimensionFilters,
+    MeasureCode,
+    RegionalAverages,
+    Sex,
+    SexItem,
+    read_only,
+)
 
-SEXES = ("MALE", "FEMALE", "ALL")
+SEXES = SEX_VALUES
 KNOWN_DIMS = {"COUNTRY", "COUNTRY_GRP", "YEAR", "SEX"}
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 1000
@@ -187,16 +199,25 @@ async def _fetch(
     return answers[0], rows, urls
 
 
-@mcp.tool()
+@mcp.tool(annotations=read_only("Get the values of a WHO/Europe indicator"))
 async def get_measure_data(
-    measure_code: str,
-    countries: list[str] | None = None,
-    regional_averages: list[str] | None = None,
-    years: str | int | None = None,
-    sex: list[str] | None = None,
-    dimension_filters: dict[str, str] | None = None,
-    limit: int = DEFAULT_LIMIT,
-    offset: int = 0,
+    measure_code: MeasureCode,
+    countries: Countries = None,
+    regional_averages: RegionalAverages = None,
+    years: Annotated[
+        str | int | None,
+        Field(
+            description='Years as "2019", "2000-2019" or "1990,2000-2005"; a single year may be a number. Leave it '
+            "out for every year."
+        ),
+    ] = None,
+    sex: Annotated[
+        list[SexItem] | None,
+        Field(description='Any of MALE, FEMALE and ALL, for example ["ALL"]. Leave it out for every sex.'),
+    ] = None,
+    dimension_filters: DimensionFilters = None,
+    limit: Annotated[int, Field(description="Number of rows to return, from 1 to 1000.")] = DEFAULT_LIMIT,
+    offset: Annotated[int, Field(description="Number of rows to skip, for reading on after a first answer.")] = 0,
 ) -> dict[str, Any]:
     """Get the values of one WHO/Europe indicator as tidy rows, with explicit coverage and gaps.
 
@@ -287,15 +308,27 @@ async def get_measure_data(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=read_only("Compare countries on a WHO/Europe indicator"))
 async def compare_countries(
-    measure_code: str,
-    countries: list[str],
-    year: int,
-    sex: str | None = "ALL",
-    regional_averages: list[str] | None = None,
-    dimension_filters: dict[str, str] | None = None,
-    years_back: int = 10,
+    measure_code: MeasureCode,
+    countries: Annotated[
+        list[str],
+        Field(
+            description="Country codes such as KAZ or UZB, or group codes such as CARINFONET, which expand to their "
+            "member countries. list_countries shows the codes."
+        ),
+    ],
+    year: Annotated[int, Field(description="Year to compare, for example 2019.")],
+    sex: Annotated[
+        Sex | None,
+        Field(description="MALE, FEMALE or ALL, which is the default. Pass null to rank every sex the measure has."),
+    ] = "ALL",
+    regional_averages: RegionalAverages = None,
+    dimension_filters: DimensionFilters = None,
+    years_back: Annotated[
+        int,
+        Field(description="How many earlier years to search when a country has no value for the year, from 0 to 30."),
+    ] = 10,
 ) -> dict[str, Any]:
     """Compare one indicator across countries for one year, ranked from highest to lowest value.
 

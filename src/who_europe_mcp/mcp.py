@@ -1,3 +1,5 @@
+from importlib.metadata import version
+
 from mcp.server import MCPServer
 
 INSTRUCTIONS = (
@@ -7,4 +9,9 @@ INSTRUCTIONS = (
     "URL, retrieval time, data version and citation; quote it when you report numbers."
 )
 
-mcp: MCPServer = MCPServer(name="who-europe-mcp", instructions=INSTRUCTIONS)
+mcp: MCPServer = MCPServer(
+    name="who-europe-mcp",
+    title="WHO/Europe and WHO Mortality Database",
+    version=version("who-europe-mcp"),
+    instructions=INSTRUCTIONS,
+)

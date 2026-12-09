@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from who_europe_mcp import _wmd, _wmd_docs
 from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import external_causes_caveat, mortality_caveats, wmd_source
 from who_europe_mcp._util import year_ranges
 from who_europe_mcp.mcp import mcp
+from who_europe_mcp.tools._params import Cause, Sex, WmdCountry, WmdYear, read_only
 
 _files: _wmd.MortalityFiles | None = None
 
@@ -75,15 +78,18 @@ def _sex_codes(sex: str) -> tuple[str, ...]:
     return _wmd.SEXES[key]
 
 
-@mcp.tool()
-async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: str = "ALL") -> dict[str, Any]:
+@mcp.tool(annotations=read_only("Get registered deaths by age from the WHO Mortality Database"))
+async def get_deaths_by_age(
+    country: WmdCountry, year: WmdYear, cause: Cause = "all", sex: Sex = "ALL"
+) -> dict[str, Any]:
     """Get registered deaths by age group for one country, year, cause and sex from the WHO Mortality Database.
 
     This is the data that years-of-life-lost needs and that the WHO/Europe API does not publish (it has cause-specific
     deaths only for all ages combined). The first call for a period downloads one raw file from WHO (about 7 to 14 MB)
     into your cache; later calls are fast.
 
-    - ``country``: ISO3 code of a WHO European Region country, for example KAZ, KGZ, TJK, TKM or UZB.
+    - ``country``: ISO3 code of a country of the WHO European Region, for example KAZ, KGZ, TJK, TKM or UZB; Canada
+      (CAN) and the United States (USA) are read as well.
     - ``cause``: "all"; ICD-10 codes or ranges such as "I20-I25" or "C00-C97,D00-D48"; or a code of the list in use,
       written "101:1067" or "09B:B27". Where a country-year uses the condensed ICD-10 list 101, ranges are rebuilt from
       its categories (read from WHO's documentation on your machine) and refused if the list cannot isolate them.
@@ -187,8 +193,16 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     }
 
 
-@mcp.tool()
-async def list_mortality_causes(country: str, year: int, prefix: str | None = None, limit: int = 50) -> dict[str, Any]:
+@mcp.tool(annotations=read_only("List the cause codes of a country and year in the WHO Mortality Database"))
+async def list_mortality_causes(
+    country: WmdCountry,
+    year: WmdYear,
+    prefix: Annotated[
+        str | None,
+        Field(description='Keep only the codes that start with this text, for example "I2" or "10".'),
+    ] = None,
+    limit: Annotated[int, Field(description="Number of codes to return, from 1 to 500.")] = 50,
+) -> dict[str, Any]:
     """List the cause codes present for one country and year in the WHO Mortality Database, with their death counts.
 
     Use it to see which cause list a country-year uses (103, 104 and 10M are detailed ICD-10 codes, 101 is the
