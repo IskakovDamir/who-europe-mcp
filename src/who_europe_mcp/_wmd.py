@@ -301,6 +301,11 @@ def _bound(code: str, *, upper: bool, widen: bool = True) -> Bound:
 def parse_ranges(spec: str) -> list[tuple[str, Bound, Bound]]:
     """Read "I20-I25, C34, U07.1-U07.2" into (text, lower bound, upper bound) parts."""
     parts = [p.strip().upper().replace(".", "") for p in spec.split(",") if p.strip()]
+    if not parts:
+        raise SourceError(
+            "The cause is empty. Use 'all' for all causes, ICD-10 codes or ranges such as I21, I20-I25 or C00-C97, "
+            "or a list-specific code such as 101:1067."
+        )
     parsed = []
     for part in parts:
         match = _RANGE.match(part)
@@ -476,10 +481,10 @@ def select_cause(
                 f"This country-year uses cause list {icd_list}, so a code from list {wanted_list} cannot match."
             )
         return [r for r in in_list if r.cause.upper() == code], f"code {code} of list {icd_list}"
+    matches = icd10_matcher(spec)  # also refuses an empty or unreadable cause with the usual message
     if icd_list == "101" and list1 is not None:
         from who_europe_mcp._wmd_docs import list1_rows
 
-        icd10_matcher(spec)  # validates the syntax with the usual message
         return list1_rows(in_list, spec, list1)
     if icd_list not in DETAILED_LISTS:
         raise SourceError(
@@ -491,7 +496,6 @@ def select_cause(
     partial = [code for code in partial_categories(spec, totals) if totals[code] > 0]
     if partial:
         raise _three_character_refusal(spec, partial, totals, where)
-    matches = icd10_matcher(spec)
     selected = [r for r in in_list if r.cause != "AAA" and matches(r.cause)]
     return selected, f"ICD-10 {spec.upper()} in list {icd_list}"
 

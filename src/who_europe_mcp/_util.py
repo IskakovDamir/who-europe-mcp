@@ -42,10 +42,11 @@ def year_ranges(years: Iterable[int]) -> list[str]:
     return ranges
 
 
-def year_filter(years: str | None) -> str | None:
+def year_filter(years: str | int | None) -> str | None:
     """Validate a year specification and return it in the API's filter syntax.
 
     Accepted forms: "2019", "2000-2019", or a comma-separated list of years and ranges such as "1990,2000-2005".
+    A single year may also be an integer.
     """
     if years is None or not str(years).strip():
         return None

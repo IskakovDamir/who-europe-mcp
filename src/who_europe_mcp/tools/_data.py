@@ -192,7 +192,7 @@ async def get_measure_data(
     measure_code: str,
     countries: list[str] | None = None,
     regional_averages: list[str] | None = None,
-    years: str | None = None,
+    years: str | int | None = None,
     sex: list[str] | None = None,
     dimension_filters: dict[str, str] | None = None,
     limit: int = DEFAULT_LIMIT,
@@ -203,7 +203,7 @@ async def get_measure_data(
     - ``countries``: country codes (KAZ, UZB) or group codes, which expand to the member countries (CARINFONET is
       the five Central Asian countries). Leave empty to get every country.
     - ``regional_averages``: group codes whose WHO/Europe averages you want, for example ["WHO_EURO"].
-    - ``years``: "2019", "2000-2019" or "1990,2000-2005".
+    - ``years``: "2019", "2000-2019" or "1990,2000-2005"; a single year may also be given as a number.
     - ``sex``: any of MALE, FEMALE, ALL.
     - ``dimension_filters``: other dimensions by code, for example {"AGE_GRP_LIST": "TOTAL"}; get_measure_metadata
       lists a measure's dimensions.

@@ -551,3 +551,15 @@ async def test_yll_tells_no_deaths_from_no_age_breakdown(wmd_files, call_tool):
     assert no_ages.is_error
     text = no_ages.content[0].text
     assert "Portugal in 2004 reports its 120 deaths for this cause without a breakdown by age (age format 09" in text
+
+
+async def test_an_empty_cause_is_refused(wmd_files, call_tool, fake_ghe):
+    """cause="" returned a total of 0 deaths."""
+    for cause in ("", "  ", ","):
+        result = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": cause})
+        assert result.is_error, repr(cause)
+        assert "The cause is empty. Use 'all' for all causes" in result.content[0].text
+    yll = await call_tool("compute_years_of_life_lost", {"country": "KAZ", "year": 2019, "cause": ""})
+    assert yll.is_error and "The cause is empty" in yll.content[0].text
+    icd9 = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": ""})
+    assert icd9.is_error and "The cause is empty" in icd9.content[0].text

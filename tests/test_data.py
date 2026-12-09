@@ -206,3 +206,21 @@ async def test_a_measure_code_with_spaces_or_lower_case_is_accepted(who_api, cal
     args = {**ARGS_98, "measure_code": "  hfamdb_98 "}
     data = (await call_tool("get_measure_data", args)).structured_content
     assert data["measure"]["code"] == "HFAMDB_98" and data["total_rows"] > 10
+
+
+async def test_a_single_year_may_be_a_number(who_api_with, call_tool):
+    """years=2019 failed with a pydantic message, although year is an integer in the other tools."""
+    seen = []
+
+    def api(request: httpx.Request) -> httpx.Response | None:
+        if not request.url.path.endswith("/measures/HFAMDB_98"):
+            return None
+        seen.append(request.url.params["filter"])
+        fact = {"dimensions": {"COUNTRY": "KAZ", "YEAR": "2019", "SEX": "ALL"}, "value": {"numeric": 12.0}}
+        return httpx.Response(200, json={"code": "HFAMDB_98", "full_name": "Invented", "data": [fact]})
+
+    who_api_with(api)
+    args = {"measure_code": "HFAMDB_98", "countries": ["KAZ"], "years": 2019}
+    data = (await call_tool("get_measure_data", args)).structured_content
+    assert data["filters"]["years"] == "2019" and data["rows"][0]["year"] == 2019
+    assert seen == ["COUNTRY:KAZ;YEAR:2019"]
