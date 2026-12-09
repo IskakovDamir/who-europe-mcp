@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import httpx
@@ -20,14 +21,26 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip_live)
 
 
+@pytest.fixture(scope="session")
+def live_cache(tmp_path_factory):
+    """One cache directory for all live tests of a run, so each WHO file is downloaded once; removed afterwards."""
+    path = tmp_path_factory.mktemp("live-cache")
+    yield path
+    shutil.rmtree(path, ignore_errors=True)
+
+
 @pytest.fixture(autouse=True)
-def isolated_cache(tmp_path, monkeypatch):
-    """Point the cache at a fresh directory for every test and reset the shared API client."""
+def isolated_cache(request, tmp_path, monkeypatch):
+    """Point the cache at a fresh directory for every offline test and reset the shared API client.
+
+    Live tests share the session's ``live_cache`` instead. The user's own cache is never touched.
+    """
     from who_europe_mcp import _api
 
-    monkeypatch.setenv("WHO_EUROPE_MCP_CACHE_DIR", str(tmp_path / "cache"))
+    path = request.getfixturevalue("live_cache") if "live" in request.keywords else tmp_path / "cache"
+    monkeypatch.setenv("WHO_EUROPE_MCP_CACHE_DIR", str(path))
     _api.use_api(None)
-    yield tmp_path / "cache"
+    yield path
     _api.use_api(None)
 
 
