@@ -1,0 +1,44 @@
+name: Live checks
+
+# Runs the tests marked "live" against the real data sources once a week, so that a source that changes its address
+# or format is noticed. When they fail, the job opens an issue, or adds a comment to the one that is already open.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: live-checks
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Run the live tests against the real sources
+        run: uv run --extra test pytest --live -m live -q
+      - name: Open or update an issue when the live tests fail
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Live checks failed"
+          today=$(date -u +%F)
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "The live checks failed again on $today: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "The weekly live checks against the real data sources failed on $today. A source may have changed its address or its format. Run: $RUN_URL"
+          fi
