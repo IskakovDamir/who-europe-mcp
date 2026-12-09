@@ -250,12 +250,11 @@ def _difference_cover(wanted: set[Unit], defined: dict[str, set[Unit]], present:
     leftover = outside - _union(defined[c] for c in parts)
     if not parts or leftover & _union(children.values()):
         return None
-    return Cover(
-        add=[parent],
-        subtract=[c for c in parts if c in present],
-        absent=[c for c in parts if c not in present],
-        extra=leftover,
-    )
+    if any(c not in present for c in parts):
+        # A row that the data lack cannot be subtracted as zero: its deaths may sit in the parent row only,
+        # as in Turkmenistan 1999, where I00-I69 would otherwise come out as the whole circulatory chapter.
+        return None
+    return Cover(add=[parent], subtract=list(parts), extra=leftover)
 
 
 def list1_cover(spec: str, list1: dict[str, dict[str, Any]], present: set[str]) -> Cover:

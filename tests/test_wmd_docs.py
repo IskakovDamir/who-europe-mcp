@@ -137,9 +137,10 @@ def test_cover_uses_a_parent_minus_its_listed_remainder():
     summed = _wmd_docs.list1_cover("C00-C97", table, {"1027", "1046", "1047"})
     assert summed.add == ["1027", "1046"] and summed.subtract == []
     assert _wmd_docs.labels(summed.left_out) == ["C35-C39"]
-    # A remainder without rows is counted as zero.
+    # A remainder that the data lack is never subtracted as zero, since its deaths may sit in the parent row only
+    # (Turkmenistan 1999: I00-I69 came out as the whole circulatory chapter). The sub-items are added instead.
     alone = _wmd_docs.list1_cover("C00-C97", table, {"1026", "1027", "1046"})
-    assert alone.add == ["1026"] and alone.subtract == [] and alone.absent == ["1047"]
+    assert alone.add == ["1027", "1046"] and alone.subtract == []
 
 
 def test_parse_table6_reads_chapter_and_remainder_codes():
