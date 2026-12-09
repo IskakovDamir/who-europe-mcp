@@ -8,7 +8,7 @@ from typing import Any
 from who_europe_mcp._api import get_api
 from who_europe_mcp._http import NotFoundError, SourceError
 from who_europe_mcp._source import utc_now, who_europe_source
-from who_europe_mcp._util import strip_html, unknown_code_message, year_ranges
+from who_europe_mcp._util import strip_html, unknown_code_message
 from who_europe_mcp.mcp import mcp
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -148,22 +148,35 @@ def _metadata_value(value: Any) -> Any:
     return value
 
 
-def _dimension_values(dim: dict[str, Any]) -> Any:
+BOUNDS_NOTE = (
+    "The API gives the first and last value of this dimension for the measure as a whole. A single country may hold "
+    "fewer of them; get_measure_data lists the years with data for each country in `coverage`."
+)
+
+
+def _dimension(dim: dict[str, Any]) -> dict[str, Any]:
+    """One dimension of a measure: its bounds when the API gives a range, otherwise the values that have data."""
+    entry: dict[str, Any] = {"label": dim.get("label")}
+    if "lower_bound" in dim or "upper_bound" in dim:
+        entry |= {"lower_bound": dim.get("lower_bound"), "upper_bound": dim.get("upper_bound"), "note": BOUNDS_NOTE}
+        return entry
     present = [v for v in dim.get("values", []) if v.get("present")]
-    if dim.get("code") == "YEAR":
-        return year_ranges(int(v["code"]) for v in present if str(v.get("code", "")).isdigit())
     if dim.get("data_type") == "country_ref":
-        return [v.get("code") for v in present]
-    return [{"code": v.get("code"), "label": v.get("label") or v.get("short_name")} for v in present]
+        entry["values"] = [v.get("code") for v in present]
+    else:
+        entry["values"] = [{"code": v.get("code"), "label": v.get("label") or v.get("short_name")} for v in present]
+    return entry
 
 
 @mcp.tool()
 async def get_measure_metadata(measure_code: str) -> dict[str, Any]:
-    """Describe one WHO/Europe indicator: unit, definition notes, data sets, and which countries and years have data.
+    """Describe one WHO/Europe indicator: unit, definition notes, data sets, countries with data and the year range.
 
-    ``dimensions`` lists only the values that actually have data: ``YEAR`` as ranges such as "1985-2024", ``COUNTRY``
-    as country codes, and ``COUNTRY_GRP`` as the country groups with regional averages. Read ``notes`` before you
-    interpret the numbers; they hold WHO/Europe's own definitions and warnings.
+    ``dimensions`` lists the values that have data: ``COUNTRY`` as country codes, ``COUNTRY_GRP`` as the country
+    groups with regional averages, and the other dimensions as codes with labels. For ``YEAR`` the API gives only
+    ``lower_bound`` and ``upper_bound``, the first and last year of the measure over all countries, so a single
+    country may have fewer years; get_measure_data shows the years with data for each country. Read ``notes`` before
+    you interpret the numbers; they hold WHO/Europe's own definitions and warnings.
 
     Example call: get_measure_metadata(measure_code="HFAMDB_113")
     """
@@ -182,11 +195,7 @@ async def get_measure_metadata(measure_code: str) -> dict[str, Any]:
         for v in note.get("values", [])
         if strip_html(v.get("value"))
     ]
-    dimensions = {
-        d.get("code"): {"label": d.get("label"), "values": _dimension_values(d)}
-        for d in answer.get("dimensions", [])
-        if not d.get("is_obsolete")
-    }
+    dimensions = {d.get("code"): _dimension(d) for d in answer.get("dimensions", []) if not d.get("is_obsolete")}
     data_sets = [{"code": d.get("code"), "full_name": d.get("full_name")} for d in answer.get("data_sets", [])]
     classification = [
         v.get("label") for c in answer.get("classifications", []) for v in c.get("values", []) if v.get("label")

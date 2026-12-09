@@ -203,3 +203,11 @@ async def test_under_registration_caveat_for_the_caucasus_and_the_raw_files(call
     groups = (await call_tool("list_countries", {"group": "WESTERN_BALKANS"})).structured_content
     # The members of WHO/Europe's group, which the server uses for "some countries in the Balkans region".
     assert {c["code"] for c in groups["countries"]} == {"ALB", "BIH", "MNE", "MKD", "SRB", "RS-XKX"}
+
+
+async def test_measure_metadata_gives_the_year_bounds(call_tool):
+    data = (await call_tool("get_measure_metadata", {"measure_code": "HFAMDB_113"})).structured_content
+    years = data["dimensions"]["YEAR"]
+    assert isinstance(years["lower_bound"], int) and years["lower_bound"] <= 1980
+    assert isinstance(years["upper_bound"], int) and years["upper_bound"] >= 2019
+    assert "KAZ" in data["dimensions"]["COUNTRY"]["values"]

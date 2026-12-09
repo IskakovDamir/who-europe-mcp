@@ -60,7 +60,13 @@ async def test_measure_metadata(who_api, call_tool):
     assert any("under-registration" in note for note in data["notes"])
     assert "<br" not in " ".join(data["notes"])
     assert "KAZ" in data["dimensions"]["COUNTRY"]["values"]
-    assert all("-" in r or r.isdigit() for r in data["dimensions"]["YEAR"]["values"])
+    assert "AND" not in data["dimensions"]["COUNTRY"]["values"]  # recorded as having no data for this measure
+    assert len(data["dimensions"]["COUNTRY"]["values"]) > 40
+    assert {v["code"] for v in data["dimensions"]["SEX"]["values"]} == {"MALE", "FEMALE", "ALL"}
+    # The API gives the years as two bounds without values; the answer used to hold an empty list here.
+    years = data["dimensions"]["YEAR"]
+    assert (years["lower_bound"], years["upper_bound"]) == (1968, 2024)
+    assert "A single country may hold fewer" in years["note"] and "values" not in years
     assert data["data_sets"][0]["code"] == "HFAMDB"
 
 
