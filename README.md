@@ -113,7 +113,7 @@ With `who_ghe`, age 0 uses separate neonatal and postneonatal values when the co
 
 ## Evaluation
 
-[health-mcp-eval](https://github.com/IskakovDamir/health-mcp-eval) measured how often a general-purpose agent answers factual questions about these data correctly. Claude Sonnet 5.5 in Claude Code answered 60 questions, drawn at random from five sources, three times each in three conditions: with no tools, with web search and page fetching, and with this server together with canada-vigilance-mcp and nci60-mcp (540 sessions on 2026-12-08 and 2026-12-09). The design and the rules for drawing the questions were committed before the draw, and every expected answer was computed by separate code that does not import the servers. Over all 60 questions the agent was correct in 169 of 180 runs with the servers, 44 of 180 with web access and 10 of 180 with no tools, and in no condition did it give a value for a question whose data do not exist.
+[health-mcp-eval](https://github.com/IskakovDamir/health-mcp-eval) measured how often a general-purpose agent answers factual questions about these data correctly. Claude Sonnet 5.5 in Claude Code answered 60 questions, drawn at random from five sources, three times each in three conditions: with no tools, with web search and page fetching but no code execution, and with this server together with canada-vigilance-mcp and nci60-mcp (540 sessions on 2026-12-08 and 2026-12-09). The design and the rules for drawing the questions were committed before the draw, and every expected answer was computed by separate code that does not import the servers. Over all 60 questions the agent was correct in 169 of 180 runs with the servers, 44 of 180 with web access and 10 of 180 with no tools, and in no condition did it give a value for a question whose data do not exist.
 
 On the questions that this server answers:
 
@@ -123,7 +123,7 @@ On the questions that this server answers:
 | WHO Mortality Database | 15 | 4 of 45 | 8 of 45 | 44 of 45 |
 | Years of life lost | 5 | 0 of 15 | 0 of 15 | 15 of 15 |
 
-HFA-MDB is served by WHO/Europe's public API, which the agent with web access read directly. The WHO Mortality Database questions and years of life lost need the raw files, which an agent limited to web search and page fetching cannot download and process. The one WHO Mortality Database run without a correct answer ran in a session whose servers had failed to start, and the agent answered UNKNOWN. The run records, the scores and the limits of the evaluation are in [RESULTS.md](https://github.com/IskakovDamir/health-mcp-eval/blob/main/RESULTS.md).
+HFA-MDB is served by WHO/Europe's public API, which the agent with web access read directly. The WHO Mortality Database questions and years of life lost need the raw files, which an agent limited to web search and page fetching cannot download and process. The one WHO Mortality Database run without a correct answer ran in a session whose servers failed to start because the laptop that ran the evaluation was falling asleep, and the agent answered UNKNOWN. A second run of that session with the machine awake gave the correct answer. The run records, the scores and the limits of the evaluation are in [RESULTS.md](https://github.com/IskakovDamir/health-mcp-eval/blob/main/RESULTS.md).
 
 ## Data sources, licences and citation
 
