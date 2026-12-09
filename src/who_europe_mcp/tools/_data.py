@@ -13,8 +13,9 @@ from who_europe_mcp.mcp import mcp
 
 SEXES = ("MALE", "FEMALE", "ALL")
 KNOWN_DIMS = {"COUNTRY", "COUNTRY_GRP", "YEAR", "SEX"}
-DEFAULT_LIMIT = 500
-MAX_LIMIT = 5000
+DEFAULT_LIMIT = 100
+MAX_LIMIT = 1000
+PLACE_FIELDS = ("country", "country_group", "year", "sex")
 MORTALITY_WORDS = ("death", "mortality", "dying", "life expectancy")
 
 
@@ -112,6 +113,36 @@ def tidy_rows(answer: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def shared_fields(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fields (place, year, sex and other dimensions) that hold one and the same value in every row.
+
+    An answer names them once instead of repeating them in each row; null fields are the usual case. A single row
+    keeps all its fields.
+    """
+    if len(rows) < 2:
+        return {}
+    first = rows[0]
+    same: dict[str, Any] = {f: first[f] for f in PLACE_FIELDS if all(r[f] == first[f] for r in rows)}
+    dimensions = {
+        key: value
+        for key, value in (first.get("dimensions") or {}).items()
+        if all((r.get("dimensions") or {}).get(key) == value for r in rows)
+    }
+    if dimensions:
+        same["dimensions"] = dimensions
+    return same
+
+
+def without_shared(row: dict[str, Any], same: dict[str, Any]) -> dict[str, Any]:
+    """``row`` without the fields that ``same`` already gives for every row."""
+    slim = {key: value for key, value in row.items() if key not in same or key == "dimensions"}
+    rest = {k: v for k, v in (row.get("dimensions") or {}).items() if k not in same.get("dimensions", {})}
+    slim.pop("dimensions", None)
+    if rest:
+        slim["dimensions"] = rest
+    return slim
+
+
 def _coverage(rows: list[dict[str, Any]], key: str, requested: list[str]) -> tuple[dict[str, list[str]], list[str]]:
     years: dict[str, set[int]] = defaultdict(set)
     for row in rows:
@@ -177,10 +208,13 @@ async def get_measure_data(
     - ``dimension_filters``: other dimensions by code, for example {"AGE_GRP_LIST": "TOTAL"}; get_measure_metadata
       lists a measure's dimensions.
 
-    Rows are sorted and paginated with ``limit`` (default 500, at most 5000) and ``offset``; ``has_more`` says if
-    rows remain. ``coverage`` gives the years with data for each country or group over all rows (not only this page),
-    and ``without_data`` lists requested countries or groups that returned nothing, so a gap is never silent.
-    For deaths by age group, which this API does not publish, use get_deaths_by_age.
+    Rows are sorted and paginated with ``limit`` (default 100, at most 1000) and ``offset``. ``total_rows`` says how
+    many rows match, ``has_more`` says if rows remain, and ``note`` then says how to narrow the request or read on.
+    A field that holds the same value in every matching row (often ``country_group``, ``sex`` or a dimension) is
+    given once in ``same_in_every_row`` and left out of the rows. ``coverage`` gives the years with data for each
+    country or group over all rows (not only this page), and ``without_data`` lists requested countries or groups
+    that returned nothing, so a gap is never silent. For deaths by age group, which this API does not publish, use
+    get_deaths_by_age.
 
     Example call: get_measure_data(measure_code="HFAMDB_98", countries=["CARINFONET"], years="2015-2019", sex=["ALL"])
     """
@@ -207,7 +241,16 @@ async def get_measure_data(
     expanded = await _expand(api, country_codes) if country_codes else []
     country_coverage, countries_missing = _coverage(rows, "country", expanded)
     group_coverage, groups_missing = _coverage(rows, "country_group", group_codes)
-    page = rows[offset : offset + limit]
+    same = shared_fields(rows)
+    page = [without_shared(row, same) for row in rows[offset : offset + limit]]
+    has_more = offset + len(page) < len(rows)
+    note = None
+    if has_more:
+        note = (
+            f"{len(rows):,} rows match and this answer holds rows {offset + 1} to {offset + len(page)}. Narrow the "
+            "request with countries, years, sex or dimension_filters, or read the next rows with "
+            f"offset={offset + len(page)} (limit may be up to {MAX_LIMIT})."
+        )
     data_sets = answer.get("data_sets", [])
     caveat_codes = country_codes + group_codes + [r["country"] or r["country_group"] or "" for r in rows]
     return {
@@ -226,7 +269,9 @@ async def get_measure_data(
         "total_rows": len(rows),
         "offset": offset,
         "returned": len(page),
-        "has_more": offset + len(page) < len(rows),
+        "has_more": has_more,
+        "note": note,
+        "same_in_every_row": same,
         "rows": page,
         "coverage": {"countries": country_coverage, "regional_averages": group_coverage},
         "without_data": {"countries": countries_missing, "regional_averages": groups_missing},

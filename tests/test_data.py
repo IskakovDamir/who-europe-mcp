@@ -26,6 +26,48 @@ async def test_pagination(who_api, call_tool):
     assert first["total_rows"] == second["total_rows"] > 10
     assert first["rows"] != second["rows"]
     assert first["coverage"] == second["coverage"]
+    assert first["note"].startswith(f"{first['total_rows']} rows match and this answer holds rows 1 to 5.")
+    assert "offset=5" in first["note"] and "countries, years, sex or dimension_filters" in first["note"]
+    assert "holds rows 6 to 10" in second["note"]
+
+
+async def test_default_answer_is_small_and_names_shared_fields_once(who_api, call_tool):
+    """The default was 500 rows, and every row repeated a null country_group and the same dimension."""
+    from who_europe_mcp.tools import _data
+
+    assert (_data.DEFAULT_LIMIT, _data.MAX_LIMIT) == (100, 1000)
+    data = (await call_tool("get_measure_data", ARGS_98)).structured_content
+    assert data["total_rows"] == 84 and data["returned"] == 84 and data["note"] is None
+    assert data["same_in_every_row"] == {"country_group": None, "dimensions": {"AGE_GRP_LIST": "TOTAL"}}
+    assert set(data["rows"][0]) == {"country", "year", "sex", "value", "display"}
+    capped = (await call_tool("get_measure_data", {**ARGS_98, "limit": 50000})).structured_content
+    assert capped["returned"] == 84
+    # A field that differs between rows stays in the rows, and a single row keeps every field.
+    mixed = (
+        await call_tool(
+            "get_measure_data",
+            {
+                "measure_code": "HFAMDB_113",
+                "countries": ["CARINFONET"],
+                "regional_averages": ["WHO_EURO"],
+                "years": "2009-2019",
+                "sex": ["ALL"],
+            },
+        )
+    ).structured_content
+    assert mixed["same_in_every_row"]["sex"] == "ALL" and "country_group" not in mixed["same_in_every_row"]
+    assert all("sex" not in row and "country_group" in row for row in mixed["rows"])
+
+
+def test_shared_fields_leave_one_row_whole():
+    from who_europe_mcp.tools._data import shared_fields, without_shared
+
+    one = {"country": "KAZ", "country_group": None, "year": 2019, "sex": "ALL", "value": 1.0, "display": "1"}
+    assert shared_fields([one]) == {}
+    two = [{**one, "dimensions": {"A": "x", "B": "y"}}, {**one, "year": 2020, "dimensions": {"A": "x", "B": "z"}}]
+    same = shared_fields(two)
+    assert same == {"country": "KAZ", "country_group": None, "sex": "ALL", "dimensions": {"A": "x"}}
+    assert without_shared(two[1], same) == {"year": 2020, "value": 1.0, "display": "1", "dimensions": {"B": "z"}}
 
 
 async def test_regional_average_alongside_countries(who_api, call_tool):
