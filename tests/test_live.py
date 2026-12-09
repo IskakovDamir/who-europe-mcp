@@ -211,3 +211,9 @@ async def test_measure_metadata_gives_the_year_bounds(call_tool):
     assert isinstance(years["lower_bound"], int) and years["lower_bound"] <= 1980
     assert isinstance(years["upper_bound"], int) and years["upper_bound"] >= 2019
     assert "KAZ" in data["dimensions"]["COUNTRY"]["values"]
+
+
+async def test_an_unknown_measure_code_with_a_filter(call_tool):
+    result = await call_tool("get_measure_data", {"measure_code": "HFAMDB_XYZ", "countries": ["KAZ"]})
+    assert result.is_error
+    assert "Measure 'HFAMDB_XYZ' was not found" in result.content[0].text

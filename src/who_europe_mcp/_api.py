@@ -96,16 +96,35 @@ class WhoEuropeApi:
 
     async def measure(self, code: str, *, output: str, filter_: str | None = None) -> tuple[dict[str, Any], str]:
         """Fetch one measure with the given ``output`` parts and optional ``filter``; return the answer and its URL."""
+        code = code.strip().upper()
+        unknown = NotFoundError(
+            f"Measure {code!r} was not found in the WHO/Europe Data Warehouse. "
+            "Use search_measures to find the right code (codes look like HFAMDB_98 or HFA_43)."
+        )
+        if not code:
+            raise unknown
         params = {"output": output}
         if filter_:
             params["filter"] = filter_
-        path = f"/measures/{code.upper()}"
+        path = f"/measures/{code}"
         try:
             answer = await self.get(path, params)
         except NotFoundError as exc:
-            raise NotFoundError(
-                f"Measure {code!r} was not found in the WHO/Europe Data Warehouse. "
-                "Use search_measures to find the right code (codes look like HFAMDB_98 or HFA_43)."
+            raise unknown from exc
+        except SourceError as exc:
+            # With a filter, the API answers an unknown measure code with HTTP 400 and a message about the first
+            # attribute of the filter ("invalid attribute in filter string: COUNTRY"), which blames the wrong thing.
+            if exc.status_code != 400:
+                raise
+            try:
+                known = {str(m.get("code", "")).upper() for m in await self.all_measures()}
+            except SourceError:
+                raise exc from None
+            if code not in known:
+                raise unknown from exc
+            raise SourceError(
+                f"{exc} The measure {code} exists, so the filter is what the API refused. get_measure_metadata "
+                "lists the dimensions of a measure and the codes they take."
             ) from exc
         return answer, self.url(path, params)
 

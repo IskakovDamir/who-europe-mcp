@@ -126,3 +126,41 @@ async def test_measure_data_for_a_caucasus_country_carries_the_caveat(who_api_wi
     ).structured_content
     assert data["rows"][0]["value"] == 12.0
     assert any("the Caucasus countries" in c for c in data["source"]["caveats"])
+
+
+async def test_an_unknown_measure_code_with_a_filter_is_named_as_unknown(who_api_with, call_tool):
+    """With a filter, the API answers an unknown code with HTTP 400 about the COUNTRY attribute."""
+
+    def api(request: httpx.Request) -> httpx.Response | None:
+        measure = request.url.path.rsplit("/", 1)[-1]
+        if "/measures/" not in request.url.path or "filter" not in request.url.params:
+            return None
+        if measure == "HFAMDB_XYZ":
+            message = "Bad Request --- invalid attribute in filter string: COUNTRY"
+            return httpx.Response(400, json={"error_code": 400, "message": message})
+        if "NOPE" in request.url.params["filter"]:
+            message = "Bad Request --- invalid attribute in filter string: NOPE"
+            return httpx.Response(400, json={"error_code": 400, "message": message})
+        return None
+
+    who_api_with(api)
+    unknown = await call_tool("get_measure_data", {"measure_code": "HFAMDB_XYZ", "countries": ["KAZ"]})
+    assert unknown.is_error
+    text = unknown.content[0].text
+    assert "Measure 'HFAMDB_XYZ' was not found" in text and "search_measures" in text
+    assert "invalid attribute" not in text
+    compared = await call_tool("compare_countries", {"measure_code": "HFAMDB_XYZ", "countries": ["KAZ"], "year": 2019})
+    assert compared.is_error and "search_measures" in compared.content[0].text
+    # A code that exists keeps the API's message about the filter, with a pointer to the dimensions.
+    bad_filter = await call_tool(
+        "get_measure_data", {"measure_code": "HFAMDB_98", "countries": ["KAZ"], "dimension_filters": {"NOPE": "1"}}
+    )
+    assert bad_filter.is_error
+    text = bad_filter.content[0].text
+    assert "invalid attribute in filter string: NOPE" in text and "The measure HFAMDB_98 exists" in text
+
+
+async def test_a_measure_code_with_spaces_or_lower_case_is_accepted(who_api, call_tool):
+    args = {**ARGS_98, "measure_code": "  hfamdb_98 "}
+    data = (await call_tool("get_measure_data", args)).structured_content
+    assert data["measure"]["code"] == "HFAMDB_98" and data["total_rows"] > 10

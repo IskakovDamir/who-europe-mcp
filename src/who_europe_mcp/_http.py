@@ -15,7 +15,12 @@ RETRY_STATUS = {429, 500, 502, 503, 504}
 
 
 class SourceError(ToolError):
-    """A failure while talking to a data source, with a message meant for the agent."""
+    """A failure while talking to a data source, with a message meant for the agent.
+
+    ``status_code`` holds the HTTP status when the source answered with an error status.
+    """
+
+    status_code: int | None = None
 
 
 class NotFoundError(SourceError):
@@ -93,9 +98,11 @@ class HttpClient:
                         raise NotFoundError(f"{response.request.url} returned 404 (not found).")
                     if response.status_code not in RETRY_STATUS:
                         if response.status_code >= 400:
-                            raise SourceError(
+                            error = SourceError(
                                 f"{response.request.url} returned HTTP {response.status_code}: {response.text[:300]}"
                             )
+                            error.status_code = response.status_code
+                            raise error
                         return response
                     last_error = f"HTTP {response.status_code}"
                 if attempt < self._retries:
