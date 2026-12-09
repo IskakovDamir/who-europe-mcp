@@ -66,7 +66,7 @@ def _groups(rows: list[dict[str, Any]]) -> list[_yll.AgeGroup]:
                 start, end = int(row["age_start"]), (None if row.get("age_end") is None else int(row["age_end"]))
             else:
                 start, end = _yll.parse_age_group(row["age_group"])
-            deaths = float(row["deaths"])
+            float(row["deaths"])
         except (KeyError, TypeError, ValueError) as exc:
             raise SourceError(
                 'Each deaths row needs "deaths" and either "age_group" ("0", "1-4", "85+") or "age_start" and '
@@ -74,9 +74,8 @@ def _groups(rows: list[dict[str, Any]]) -> list[_yll.AgeGroup]:
             ) from exc
         if start < 0 or (end is not None and end < start):
             raise SourceError(f"The age group in {row!r} ends before it starts or starts below age 0.")
-        groups.append(
-            _yll.AgeGroup(start, end, _count(deaths, f"The deaths of age group {row.get('age_group', start)}"))
-        )
+        what = f"The deaths of age group {row.get('age_group', start)}"
+        groups.append(_yll.AgeGroup(start, end, _count(row["deaths"], what)))
     groups.sort(key=lambda g: g.start)
     for a, b in zip(groups, groups[1:], strict=False):
         if a.end is None or a.end >= b.start:

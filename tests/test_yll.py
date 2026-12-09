@@ -222,7 +222,7 @@ async def test_negative_counts_are_refused(call_tool, monkeypatch):
     monkeypatch.setattr(_yll, "load_who_ghe", fake_loader)
     negative = await call_tool("compute_years_of_life_lost", {"deaths": [{"age_group": "50-54", "deaths": -3}]})
     assert negative.is_error
-    assert "The deaths of age group 50-54 must be a number that is zero or more; got -3" in negative.content[0].text
+    assert "The deaths of age group 50-54 must be a number that is zero or more; got -3." in negative.content[0].text
     deaths = [{"age_group": "0", "deaths": 2}, {"age_group": "50-54", "deaths": 3}]
     unknown_age = await call_tool("compute_years_of_life_lost", {"deaths": deaths, "unspecified_age_deaths": -1})
     assert unknown_age.is_error and "unspecified_age_deaths must be a number that is zero or more" in (
