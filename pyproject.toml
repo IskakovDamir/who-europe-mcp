@@ -1,13 +1,14 @@
 [build-system]
 build-backend = "hatchling.build"
-requires = [ "hatchling" ]
+requires = [ "hatchling>=1.27" ]
 
 [project]
 name = "who-europe-mcp"
 version = "0.1.3"
 description = "MCP server for the WHO/Europe Data Warehouse and the WHO Mortality Database, with a years-of-life-lost calculator"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = [ "LICENSE" ]
 maintainers = [
   { name = "Damir Iskakov" },
 ]
@@ -21,7 +22,6 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "License :: OSI Approved :: MIT License",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
   "Intended Audience :: Science/Research",
 ]
