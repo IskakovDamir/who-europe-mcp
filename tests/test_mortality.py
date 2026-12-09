@@ -95,6 +95,14 @@ PART2 = [
     # A country-year whose all-causes row is missing from the file (Moldova 2005 here, invented).
     row("4260", 2005, "104", "I219", 1, "00", {18: 4}),
 ]
+# The Netherlands 1996 in list 10M, which mixes three- and four-character codes that do not overlap.
+PART1 = [
+    row("4210", 1996, "10M", "I21", 1, "00", {20: 3}),
+    row("4210", 1996, "10M", "I219", 1, "00", {21: 4}),
+    row("4210", 1996, "10M", "R99", 2, "00", {22: 1}),
+    row("4210", 1996, "10M", "AAA", 1, "00", {20: 3, 21: 4}),
+    row("4210", 1996, "10M", "AAA", 2, "00", {22: 1}),
+]
 # Kyrgyzstan 1995 in the ICD-9 Basic Tabulation List, and Greece 2011, which still reported in ICD-9.
 ICD9 = [
     row("4184", 1995, "09B", "B00", 2, "00", {22: 8}),
@@ -108,6 +116,7 @@ ICD9 = [
 def wmd_files():
     served = {f"{name}.zip": zipped(name, []) for name, _first, _last in _wmd.ICD10_PARTS}
     served |= {
+        "morticd10_part1.zip": zipped("Morticd10_part1", PART1),
         "morticd10_part5.zip": zipped("Morticd10_part5", PART5),
         "morticd10_part2.zip": zipped("Morticd10_part2", PART2),
         "morticd09.zip": zipped("Morticd09", ICD9),
@@ -395,3 +404,17 @@ async def test_a_late_icd9_year_is_found_in_the_icd9_file(wmd_files, call_tool):
     assert data["total"] == 11 and data["cause"]["icd_list"] == "09B"
     assert "morticd09.zip" in data["source"]["citation"]
     assert wmd_files.requests == ["morticd10_part3.zip", "morticd09.zip"]
+
+
+async def test_list_10m_is_read_as_a_detailed_list(wmd_files, call_tool):
+    """The Netherlands 1996 to 1999 and Sweden 1997 to 1998 use list 10M, which had no all-causes code here."""
+    everything = (await call_tool("get_deaths_by_age", {"country": "NLD", "year": 1996})).structured_content
+    assert everything["total"] == 8 and everything["cause"]["matched"] == "all causes (code AAA of list 10M)"
+    assert everything["ill_defined_share"] == 0.125
+    heart = (
+        await call_tool("get_deaths_by_age", {"country": "NLD", "year": 1996, "cause": "I20-I25"})
+    ).structured_content
+    assert heart["total"] == 7 and heart["cause"]["icd_list"] == "10M"
+    assert {c["code"]: c["deaths"] for c in heart["cause"]["top_codes"]} == {"I219": 4, "I21": 3}
+    causes = (await call_tool("list_mortality_causes", {"country": "NLD", "year": 1996})).structured_content
+    assert causes["icd_list"] == "10M" and causes["all_causes_code"] == "AAA"

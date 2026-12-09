@@ -39,7 +39,16 @@ ICD10_PARTS: list[tuple[str, int | None, int | None]] = [
 ICD9_FILE = "morticd09"
 # The all-causes code of each list in WHO's documentation: Table 5 (B00 in the ICD-9 Basic Tabulation List), Table 8
 # (1000 in list 101), the note under Table 9 (AAA in the detailed lists) and Table 10 (CH00 in Portugal's list UE1).
-ALL_CAUSES = {"103": "AAA", "104": "AAA", "101": "1000", "09B": "B00", "09A": "B00", "09N": "B00", "UE1": "CH00"}
+ALL_CAUSES = {
+    "103": "AAA",
+    "104": "AAA",
+    "10M": "AAA",
+    "101": "1000",
+    "09B": "B00",
+    "09A": "B00",
+    "09N": "B00",
+    "UE1": "CH00",
+}
 SEXES = {"MALE": ("1",), "FEMALE": ("2",), "ALL": ("1", "2", "9")}
 
 
@@ -347,8 +356,11 @@ def _three_character_refusal(spec: str, partial: list[str], totals: Counter[str]
     )
 
 
-LIST_PREFERENCE = ["104", "103", "101", "UE1", "09B", "09A", "09N"]
-DETAILED_LISTS = {"103", "104"}
+LIST_PREFERENCE = ["104", "10M", "103", "101", "UE1", "09B", "09A", "09N"]
+# Lists whose rows are ICD-10 codes. WHO's documentation calls 10M the "ICD10 3 and 4 (detailed) character list" and
+# says that a death given with a fourth character is not included in the three-character code, so its rows add up
+# like those of lists 103 and 104.
+DETAILED_LISTS = {"103", "104", "10M"}
 
 
 def _label(start: int, end: int | None) -> str:

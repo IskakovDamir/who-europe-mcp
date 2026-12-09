@@ -102,3 +102,26 @@ async def test_greece_2011_to_2013_come_from_the_icd9_file(call_tool):
         raw = (await call_tool("get_deaths_by_age", {"country": "GRC", "year": year})).structured_content
         assert raw["total"] == deaths and raw["cause"]["icd_list"] == "09B", year
         assert "morticd09.zip" in raw["source"]["citation"]
+
+
+async def test_list_10m_years_match_hfa_mdb(call_tool):
+    """The Netherlands 1996 to 1999 and Sweden 1997 to 1998 use list 10M (checked 2026-12-09)."""
+    api = (
+        await call_tool(
+            "get_measure_data",
+            {"measure_code": "HFAMDB_98", "countries": ["NLD", "SWE"], "years": "1996-1999", "sex": ["ALL"]},
+        )
+    ).structured_content
+    hfa = {(r["country"], r["year"]): r["value"] for r in api["rows"]}
+    expected = {
+        ("NLD", 1996): 137561,
+        ("NLD", 1997): 135783,
+        ("NLD", 1998): 137482,
+        ("NLD", 1999): 140487,
+        ("SWE", 1997): 93349,
+        ("SWE", 1998): 93628,
+    }
+    for (country, year), deaths in expected.items():
+        raw = (await call_tool("get_deaths_by_age", {"country": country, "year": year})).structured_content
+        assert raw["cause"]["icd_list"] == "10M", (country, year)
+        assert raw["total"] == hfa[(country, year)] == deaths, (country, year)

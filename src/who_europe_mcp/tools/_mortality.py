@@ -160,11 +160,11 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
 async def list_mortality_causes(country: str, year: int, prefix: str | None = None, limit: int = 50) -> dict[str, Any]:
     """List the cause codes present for one country and year in the WHO Mortality Database, with their death counts.
 
-    Use it to see which cause list a country-year uses (103 or 104 are detailed ICD-10 codes, 101 is the condensed
-    ICD-10 Mortality Tabulation List 1, 09B is the ICD-9 Basic Tabulation List, 09N the ICD-9 list of some former
-    USSR countries, with chapters CH01 to CH17) and which codes you can pass to
-    get_deaths_by_age. ``prefix`` keeps codes that start with it, for example "I2" or "10". Codes are sorted by deaths,
-    both sexes and all ages, highest first.
+    Use it to see which cause list a country-year uses (103, 104 and 10M are detailed ICD-10 codes, 101 is the
+    condensed ICD-10 Mortality Tabulation List 1, UE1 is the special list Portugal used for 2004 and 2005, 09B is the
+    ICD-9 Basic Tabulation List, 09N the ICD-9 list of some former USSR countries, with chapters CH01 to CH17) and
+    which codes you can pass to get_deaths_by_age. ``prefix`` keeps codes that start with it, for example "I2" or
+    "10". Codes are sorted by deaths, both sexes and all ages, highest first.
 
     Example call: list_mortality_causes(country="TJK", year=2019, prefix="I")
     """
@@ -178,7 +178,9 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
             totals[r.cause] += r.deaths[0] or 0
     ranked = totals.most_common()
     names: dict[str, dict[str, Any]] = {}
-    note = "Codes in lists 103 and 104 are ICD-10 codes; their names are in the ICD-10 itself."
+    note = "Codes in lists 103, 104 and 10M are ICD-10 codes; their names are in the ICD-10 itself."
+    if icd_list == "UE1":
+        note = "List UE1 is Portugal's special list for 2004 and 2005; Table 10 of WHO's documentation names its codes."
     if icd_list in ("101", "09B", "09N"):
         docs = await _wmd_docs.load(get_files().http)
         names = docs.get(icd_list, {})
