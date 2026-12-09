@@ -118,8 +118,7 @@ async def get_deaths_by_age(
     (iso3, code, name), rows, metas = await load_year(country, year)
     icd_list = _wmd.choose_list(rows)
     list1 = None
-    spec = cause.strip().lower()
-    if icd_list == "101" and spec not in ("all", "all causes", "*") and ":" not in spec:
+    if icd_list == "101" and _is_icd10_request(cause):
         list1 = (await _wmd_docs.load(get_files().http))["101"]
     where = f"{name} in {int(year)}"
     selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=where)
