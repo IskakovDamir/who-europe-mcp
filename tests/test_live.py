@@ -46,3 +46,27 @@ async def test_condensed_list_range_for_turkmenistan(call_tool):
     assert data["cause"]["icd_list"] == "101"
     assert "1067" in data["cause"]["matched"]
     assert data["total"] > 0 and data["ill_defined_share"] is not None
+
+
+async def test_covid_19_coded_at_three_characters_is_refused_and_matches_hfa_mdb(call_tool):
+    """Finland 2020 and Serbia 2021 code COVID-19 as U07 without a fourth character (checked 2026-12-09)."""
+    refused = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "U07.1-U07.2"})
+    assert refused.is_error and "U07 only at three characters (558 deaths)" in refused.content[0].text
+    fin = (await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "U07"})).structured_content
+    api = (
+        await call_tool(
+            "get_measure_data",
+            {"measure_code": "HFAMDB_862", "countries": ["FIN", "SRB"], "years": "2020-2021", "sex": ["ALL"]},
+        )
+    ).structured_content
+    hfa = {(r["country"], r["year"]): r["value"] for r in api["rows"]}
+    assert fin["total"] == hfa[("FIN", 2020)] == 558
+    refused = await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2021, "cause": "U07.1"})
+    assert refused.is_error and "U07 only at three characters (27,702 deaths)" in refused.content[0].text
+    srb = (await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2021, "cause": "U07"})).structured_content
+    assert srb["total"] == 27702
+    # HFAMDB_862 (COVID-19, number of deaths) also counts U09 and U10, which Serbia reports for 40 deaths in 2021.
+    wider = (
+        await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2021, "cause": "U07,U09,U10"})
+    ).structured_content
+    assert wider["total"] == hfa[("SRB", 2021)] == 27742

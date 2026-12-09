@@ -78,7 +78,8 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     separately, ``infant`` splits age 0 into neonatal and postneonatal deaths where the country reports it, and
     ``ill_defined_share`` (deaths coded R00-R99, or the ill-defined item of a condensed list, 1094, B46 or CH16, as a
     share of all deaths) indicates cause-of-death data quality. A cause without registered deaths returns a total
-    of 0 and no age groups.
+    of 0 and no age groups. A code or range with a fourth character, such as "U07.1-U07.2", is refused where the
+    country reports that category at three characters, and the refusal names the code to ask for instead.
 
     Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
     """
@@ -90,7 +91,7 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     spec = cause.strip().lower()
     if icd_list == "101" and spec not in ("all", "all causes", "*") and ":" not in spec:
         list1 = (await _wmd_docs.load(get_files().http))["101"]
-    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1)
+    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=f"{name} in {int(year)}")
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
     all_rows, _ = _wmd.select_cause(rows, icd_list, "all")

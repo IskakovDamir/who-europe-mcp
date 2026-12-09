@@ -12,6 +12,8 @@ import json
 import re
 import time
 import zipfile
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
@@ -239,24 +241,26 @@ class MortalityFiles:
 
 _ICD10 = re.compile(r"^([A-Z])(\d{2})(\d?)$")
 _RANGE = re.compile(r"^([A-Z]\d{2}\d?)\s*-\s*([A-Z]\d{2}\d?)$")
+Bound = tuple[str, int, int]
 
 
-def _icd_key(code: str) -> tuple[str, int] | None:
-    match = _ICD10.match(code)
-    if not match:
-        return None
-    return match.group(1), int(match.group(2))
+def _bound(code: str, *, upper: bool, widen: bool = True) -> Bound:
+    """A range bound as (letter, number, fourth character); a missing fourth character opens the whole category.
 
-
-def _bound(code: str, *, upper: bool) -> tuple[str, int, int]:
-    """A range bound as (letter, number, fourth character); a missing fourth character opens the whole category."""
+    In a range, a lower bound that ends in 0 and an upper bound that ends in 9 also open the whole category, so
+    "I21.0-I21.9" is the same request as "I21".
+    """
     match = _ICD10.match(code)
     assert match is not None
-    fourth = int(match.group(3)) if match.group(3) else (10 if upper else -1)
+    edge = 10 if upper else -1
+    fourth = int(match.group(3)) if match.group(3) else edge
+    if widen and fourth == (9 if upper else 0):
+        fourth = edge
     return match.group(1), int(match.group(2)), fourth
 
 
-def _parse_ranges(spec: str) -> list[tuple[str, tuple[str, int, int] | None, tuple[str, int, int] | None]]:
+def parse_ranges(spec: str) -> list[tuple[str, Bound, Bound]]:
+    """Read "I20-I25, C34, U07.1-U07.2" into (text, lower bound, upper bound) parts."""
     parts = [p.strip().upper().replace(".", "") for p in spec.split(",") if p.strip()]
     parsed = []
     for part in parts:
@@ -267,7 +271,7 @@ def _parse_ranges(spec: str) -> list[tuple[str, tuple[str, int, int] | None, tup
                 raise SourceError(f"Cannot read the ICD-10 range {part!r}.")
             parsed.append((part, lo, hi))
         elif _ICD10.match(part):
-            parsed.append((part, None, None))
+            parsed.append((part, _bound(part, upper=False, widen=False), _bound(part, upper=True, widen=False)))
         else:
             raise SourceError(
                 f"Cannot read the cause {part!r}. Use ICD-10 codes or ranges such as I21, I20-I25, U07.1-U07.2 or "
@@ -281,33 +285,26 @@ def icd10_matcher(spec: str):
 
     ``spec`` is a comma-separated list of codes or ranges at the three- or four-character level, such as "I20-I25",
     "C00-C97,D00-D48", "I21", "I219" or "U07.1-U07.2". A bound without a fourth character covers its whole category.
-    A code reported at three characters matches a range only when its whole category lies inside the range, so
-    "U07.1-U07.2" does not count a bare "U07" (which would include U07.0); see :func:`partial_categories`.
+    A code reported at three characters matches only when its whole category lies inside ``spec``, so "U07.1-U07.2"
+    does not match a bare "U07" (which may hold U07.0); :func:`partial_categories` finds those codes.
     """
-    parsed = _parse_ranges(spec)
+    parsed = parse_ranges(spec)
 
     def predicate(code: str) -> bool:
         match = _ICD10.match(code)
         if not match:
             return False
         letter, number, fourth = match.group(1), int(match.group(2)), match.group(3)
-        for part, lo, hi in parsed:
-            if lo is None or hi is None:
-                if code.startswith(part):
-                    return True
-            elif fourth:
-                if lo <= (letter, number, int(fourth)) <= hi:
-                    return True
-            elif lo <= (letter, number, -1) and (letter, number, 10) <= hi:
-                return True
-        return False
+        first = (letter, number, int(fourth) if fourth else -1)
+        last = (letter, number, int(fourth) if fourth else 10)
+        return any(lo <= first and last <= hi for _part, lo, hi in parsed)
 
     return predicate
 
 
-def partial_categories(spec: str, codes: set[str]) -> list[str]:
-    """Three-character codes in ``codes`` whose category the ranges of ``spec`` cover only in part."""
-    parsed = _parse_ranges(spec)
+def partial_categories(spec: str, codes: Iterable[str]) -> list[str]:
+    """Three-character codes in ``codes`` whose category ``spec`` covers only in part."""
+    parsed = parse_ranges(spec)
     matches = icd10_matcher(spec)
     partial = set()
     for code in codes:
@@ -315,10 +312,37 @@ def partial_categories(spec: str, codes: set[str]) -> list[str]:
         if not match or match.group(3) or matches(code):
             continue
         letter, number = match.group(1), int(match.group(2))
-        for _part, lo, hi in parsed:
-            if lo is not None and hi is not None and lo[:2] <= (letter, number) <= hi[:2]:
-                partial.add(code)
+        if any(lo <= (letter, number, 10) and (letter, number, -1) <= hi for _part, lo, hi in parsed):
+            partial.add(code)
     return sorted(partial)
+
+
+def deaths_by_code(rows: list[Row], icd_list: str) -> Counter[str]:
+    """All-ages deaths of every cause code of ``icd_list``, all sexes together."""
+    totals: Counter[str] = Counter()
+    for r in rows:
+        if r.icd_list == icd_list:
+            totals[r.cause] += r.deaths[0] or 0
+    return totals
+
+
+def _three_character_refusal(spec: str, partial: list[str], totals: Counter[str], where: str) -> SourceError:
+    """The refusal for a request that splits a category which the country reports at three characters."""
+    described = []
+    for code in partial:
+        finer = sum(deaths for other, deaths in totals.items() if len(other) == 4 and other.startswith(code))
+        if finer:
+            described.append(
+                f"{code} at three characters for {totals[code]:,} deaths and at four characters for {finer:,} deaths"
+            )
+        else:
+            described.append(f"{code} only at three characters ({totals[code]:,} deaths)")
+    whole = "the whole category" if len(partial) == 1 else "the whole categories"
+    return SourceError(
+        f"{where} reports {' and '.join(described)}, all sexes together, so {spec.strip().upper()} cannot be counted "
+        f"exactly. Ask for {', '.join(partial)} to get {whole}. list_mortality_causes shows every code that is "
+        "present."
+    )
 
 
 LIST_PREFERENCE = ["104", "103", "101", "UE1", "09B", "09A", "09N"]
@@ -341,12 +365,19 @@ def choose_list(rows: list[Row]) -> str:
 
 
 def select_cause(
-    rows: list[Row], icd_list: str, cause: str, list1: dict[str, dict[str, Any]] | None = None
+    rows: list[Row],
+    icd_list: str,
+    cause: str,
+    list1: dict[str, dict[str, Any]] | None = None,
+    where: str = "This country-year",
 ) -> tuple[list[Row], str]:
     """Rows of ``icd_list`` that match ``cause``; returns them with a description of the match.
 
     ``list1`` (names and ICD-10 ranges of cause list 101, from WHO's documentation) lets ICD-10 ranges be answered
-    for country-years that use the condensed list 101.
+    for country-years that use the condensed list 101. ``where`` names the country and year in a refusal.
+
+    A request that splits a category which the country reports at three characters is refused, because the rows
+    cannot answer it exactly. Returning the matching four-character rows alone would give 0 or an undercount.
     """
     spec = cause.strip()
     in_list = [r for r in rows if r.icd_list == icd_list]
@@ -381,16 +412,13 @@ def select_cause(
             f"Ask for 'all', or for a code of that list written as {icd_list}:<code> "
             f"(list_mortality_causes shows the codes present)."
         )
+    totals = deaths_by_code(rows, icd_list)
+    partial = [code for code in partial_categories(spec, totals) if totals[code] > 0]
+    if partial:
+        raise _three_character_refusal(spec, partial, totals, where)
     matches = icd10_matcher(spec)
     selected = [r for r in in_list if r.cause != "AAA" and matches(r.cause)]
-    described = f"ICD-10 {spec.upper()} in list {icd_list}"
-    partial = partial_categories(spec, {r.cause for r in in_list})
-    if partial:
-        described += (
-            f"; {', '.join(partial)} reported only at three characters and covered by the range only in part, so "
-            "not counted"
-        )
-    return selected, described
+    return selected, f"ICD-10 {spec.upper()} in list {icd_list}"
 
 
 def _groups_for(row: Row) -> list[tuple[int, int | None, int]]:

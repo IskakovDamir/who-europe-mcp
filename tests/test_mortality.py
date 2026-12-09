@@ -68,6 +68,16 @@ PART5 = [
     # Uzbekistan 2019 in format 01 (85+) with three-character codes (list 103); infant format 08 has no breakdown.
     row("4335", 2019, "103", "I21", 1, "01", {18: 3, 23: 4}, infant=("1", "", "", ""), im_frmat="08"),
     row("4335", 2019, "103", "AAA", 1, "01", {2: 1, 18: 3, 23: 4}, infant=("1", "", "", ""), im_frmat="08"),
+    # Finland 2020 (list 103) codes COVID-19 as U07 without a fourth character.
+    row("4070", 2020, "103", "U07", 1, "01", {22: 5}),
+    row("4070", 2020, "103", "U07", 2, "01", {23: 3}),
+    row("4070", 2020, "103", "I21", 1, "01", {18: 2}),
+    row("4070", 2020, "103", "AAA", 1, "01", {18: 2, 22: 5}),
+    row("4070", 2020, "103", "AAA", 2, "01", {23: 3}),
+    # Bosnia and Herzegovina 2020 (list 103) mixes U07 at three characters with U071 at four.
+    row("4025", 2020, "103", "U07", 1, "01", {20: 4}),
+    row("4025", 2020, "103", "U071", 1, "01", {21: 6}),
+    row("4025", 2020, "103", "AAA", 1, "01", {20: 4, 21: 6}),
 ]
 # Kazakhstan 2005 in the condensed list 101.
 PART2 = [
@@ -123,6 +133,12 @@ def test_icd10_ranges_respect_a_fourth_character():
     assert covid("U071") and covid("U072")
     assert not covid("U070") and not covid("U07")
     assert _wmd.partial_categories("U07.1-U07.2", {"U07", "I21", "U071"}) == ["U07"]
+    one = _wmd.icd10_matcher("U07.1")
+    assert one("U071") and not one("U07") and not one("U072")
+    assert _wmd.partial_categories("U07.1", {"U07", "U071", "U08"}) == ["U07"]
+    full = _wmd.icd10_matcher("I21.0-I21.9")
+    assert full("I21") and full("I214")  # the ten fourth characters are the whole category
+    assert _wmd.partial_categories("I21.0-I21.9", {"I21"}) == []
     acute = _wmd.icd10_matcher("I21.0-I21.4")
     assert acute("I210") and acute("I214") and not acute("I215") and not acute("I21")
     whole = _wmd.icd10_matcher("I20-I25")
@@ -298,3 +314,33 @@ async def test_a_cause_without_deaths_returns_zero(wmd_files, call_tool):
 async def test_ill_defined_share_for_icd9_lists(wmd_files, call_tool):
     data = (await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "all"})).structured_content
     assert data["ill_defined_share"] == 0.0
+
+
+async def test_a_four_character_cause_is_refused_where_the_country_reports_three(wmd_files, call_tool, monkeypatch):
+    """Finland 2020 holds COVID-19 as bare U07, so U07.1-U07.2 used to return 0 deaths with "No rows matched"."""
+    for cause in ("U07.1-U07.2", "U07.1"):
+        refused = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": cause})
+        assert refused.is_error, cause
+        text = refused.content[0].text
+        assert "Finland in 2020 reports U07 only at three characters (8 deaths)" in text
+        assert f"{cause} cannot be counted exactly" in text and "Ask for U07 to get the whole category" in text
+    whole = (await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "U07"})).structured_content
+    assert whole["total"] == 8 and whole["cause"]["matched"] == "ICD-10 U07 in list 103"
+    # A range that covers the whole category counts the three-character rows.
+    wide = (
+        await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "U00-U49"})
+    ).structured_content
+    assert wide["total"] == 8
+    # The calculator gives the same refusal, where it used to say that the country reports no age breakdown.
+    yll = await call_tool("compute_years_of_life_lost", {"country": "FIN", "year": 2020, "cause": "U07.1-U07.2"})
+    assert yll.is_error and "Ask for U07 to get the whole category" in yll.content[0].text
+    assert "no age breakdown" not in yll.content[0].text
+
+
+async def test_a_category_reported_at_both_lengths_is_refused_with_both_counts(wmd_files, call_tool):
+    refused = await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2020, "cause": "U07.1-U07.2"})
+    assert refused.is_error
+    assert "U07 at three characters for 4 deaths and at four characters for 6 deaths" in refused.content[0].text
+    whole = (await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2020, "cause": "U07"})).structured_content
+    assert whole["total"] == 10
+    assert {c["code"]: c["deaths"] for c in whole["cause"]["top_codes"]} == {"U071": 6, "U07": 4}
