@@ -101,6 +101,18 @@ PART2 = [
     # A country-year whose all-causes row is missing from the file (Moldova 2005 here, invented).
     row("4260", 2005, "104", "I219", 1, "00", {18: 4}),
 ]
+# Turkmenistan 2013 in list 101: the tumour group holds one death more than its two listed parts and its remainder,
+# as when a death is coded to a category that no sub-item lists. Andorra 2013 has the two special codes.
+PART4 = [
+    row("4302", 2013, "101", "1000", 1, "02", {20: 30}),
+    row("4302", 2013, "101", "1026", 1, "02", {2: 1, 20: 19}, infant=("0", "1", "0", "0")),
+    row("4302", 2013, "101", "1027", 1, "02", {20: 5}),
+    row("4302", 2013, "101", "1046", 1, "02", {2: 1, 20: 11}, infant=("0", "1", "0", "0")),
+    row("4302", 2013, "101", "1047", 1, "02", {20: 2}),
+    row("4008", 2013, "101", "1000", 2, "02", {21: 7}),
+    row("4008", 2013, "101", "1902", 2, "02", {}),
+    row("4008", 2013, "101", "1903", 2, "02", {21: 7}),
+]
 # The Netherlands 1996 in list 10M, which mixes three- and four-character codes that do not overlap.
 PART1 = [
     row("4210", 1996, "10M", "I21", 1, "00", {20: 3}),
@@ -123,6 +135,7 @@ def wmd_files():
     served = {f"{name}.zip": zipped(name, []) for name, _first, _last in _wmd.ICD10_PARTS}
     served |= {
         "morticd10_part1.zip": zipped("Morticd10_part1", PART1),
+        "morticd10_part4.zip": zipped("Morticd10_part4", PART4),
         "morticd10_part5.zip": zipped("Morticd10_part5", PART5),
         "morticd10_part2.zip": zipped("Morticd10_part2", PART2),
         "morticd09.zip": zipped("Morticd09", ICD9),
@@ -233,6 +246,12 @@ def fake_ghe(monkeypatch):
 # Invented names in the documented layout; the real tables are read from WHO's documentation at run time.
 FAKE_LIST1 = {
     "1000": {"name": "Everything", "icd10": ""},
+    "1026": {"name": "Tumour group", "icd10": "C00-D48"},
+    "1027": {"name": "Tumour part A", "icd10": "C00-C14"},
+    "1046": {"name": "Tumour part B", "icd10": "C15-C34, C40-C97"},
+    "1047": {"name": "Tumour rest", "icd10": "D00-D48"},
+    "1902": {"name": "Special code A", "icd10": "U070"},
+    "1903": {"name": "Special code B", "icd10": "U071 - U072"},
     "1064": {"name": "Circulatory group", "icd10": "I00-I99"},
     "1067": {"name": "Heart group A", "icd10": "I20-I25"},
     "1068": {"name": "Heart group B", "icd10": "I26-I51"},
@@ -294,8 +313,8 @@ async def test_missing_year_lists_the_years_of_every_file(wmd_files, call_tool):
     assert "no deaths for Kazakhstan (KAZ) in 2018" in text
     assert "They hold Kazakhstan for 2005, 2019." in text
     assert set(wmd_files.requests) == {f"{name}.zip" for name in _wmd.ALL_FILES}
-    nothing = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2019})
-    assert nothing.is_error and "They hold no year for Turkmenistan." in nothing.content[0].text
+    nothing = await call_tool("get_deaths_by_age", {"country": "TJK", "year": 2019})
+    assert nothing.is_error and "They hold no year for Tajikistan." in nothing.content[0].text
 
 
 async def test_unknown_inputs_are_explained(wmd_files, call_tool):
@@ -477,3 +496,41 @@ async def test_external_causes_lumped_under_y34_carry_whos_caveat(wmd_files, cal
     assert not any("Y34" in c for c in kaz.structured_content["source"]["caveats"])
     listed = (await call_tool("list_mortality_causes", {"country": "BIH", "year": 2019})).structured_content
     assert any(EXTERNAL_CAUSES_SENTENCE in c for c in listed["source"]["caveats"])
+
+
+async def test_list_101_keeps_the_fourth_character_of_its_special_codes(wmd_files, fake_docs, call_tool):
+    """Andorra 2020 answered U07.0 with its 81 COVID-19 deaths, matched to both special codes."""
+    vaping = (
+        await call_tool("get_deaths_by_age", {"country": "AND", "year": 2013, "cause": "U07.0"})
+    ).structured_content
+    assert vaping["total"] == 0
+    assert vaping["cause"]["matched"] == "ICD-10 U07.0 as list 101 codes 1902 (Special code A)"
+    covid = (
+        await call_tool("get_deaths_by_age", {"country": "AND", "year": 2013, "cause": "U07.1-U07.2"})
+    ).structured_content
+    assert covid["total"] == 7 and covid["cause"]["top_codes"] == [{"code": "1903", "deaths": 7}]
+    refused = await call_tool("get_deaths_by_age", {"country": "AND", "year": 2013, "cause": "U07.1"})
+    assert refused.is_error and "ask for 101:1903" in refused.content[0].text
+
+
+async def test_list_101_range_from_a_parent_minus_its_remainder(wmd_files, fake_docs, call_tool):
+    """Turkmenistan 2013 gave 2,471 for C00-C97 from the sub-items, one death short of Neoplasms minus the remainder."""
+    data = (
+        await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2013, "cause": "C00-C97"})
+    ).structured_content
+    assert data["total"] == 18  # 20 in the group minus 2 in its remainder; the listed parts add up to 17 only
+    assert data["cause"]["matched"] == (
+        "ICD-10 C00-C97 as list 101 code 1026 (Tumour group) minus 1047 (Tumour rest); this difference also covers "
+        "C98-C99, for which List 1 has no entry of its own"
+    )
+    assert data["cause"]["top_codes"] == [
+        {"code": "1026", "deaths": 20},
+        {"code": "1047", "deaths": 2, "subtracted": True},
+    ]
+    ages = {g["age_group"]: g["deaths"] for g in data["age_groups"]}
+    assert ages["0"] == 1 and ages["70-74"] == 17 and sum(ages.values()) == 18
+    assert data["infant"] == {"neonatal": 1, "postneonatal": 0, "age_0_deaths": 1, "consistent": True}
+    whole = (
+        await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2013, "cause": "C00-D48"})
+    ).structured_content
+    assert whole["total"] == 20 and whole["cause"]["top_codes"] == [{"code": "1026", "deaths": 20}]

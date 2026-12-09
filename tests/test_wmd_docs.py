@@ -18,9 +18,14 @@ A79, B99
 Rest of group one
  40
 Code Detailed List Numbers Cause
+1026 C00-D48 Group five
+1027 C00-C14 Part five
+1046 C15-C34, C40-C97 Rest of part five
+1047 D00-D48 Rest of group five
 1064 I00-I99 Group two
 1067 I20-I25 Part two
 1071 I00-I19, I26-I99 Rest of group two
+1902 U070 Group four
 1903 U071 - U072 Group three
 Table 9.  ICD 10 detailed codes
 Table 5. ICD 9 BTL (Basic Tabulation List) and some detailed
@@ -80,31 +85,61 @@ def test_parse_btl_codes_and_detailed_codes():
     assert table["163"] == {"name": "PART FIVE", "icd9": "163"}
 
 
-def test_categories_cross_letters():
-    cats = _wmd_docs.categories("A98-B01")
-    assert cats == {("A", 98), ("A", 99), ("B", 0), ("B", 1)}
+def test_units_cross_letters_and_keep_a_fourth_character():
+    assert {unit[:2] for unit in _wmd_docs.units("A98-B01")} == {("A", 98), ("A", 99), ("B", 0), ("B", 1)}
+    assert len(_wmd_docs.units("A98-B01")) == 40
+    assert _wmd_docs.units("U071 - U072") == {("U", 7, 1), ("U", 7, 2)}
+    assert _wmd_docs.units("U07.0") == {("U", 7, 0)}
+    assert _wmd_docs.labels(_wmd_docs.units("C35-C36, C42, U07.1")) == ["C35-C36", "C42", "U07.1"]
 
 
 def test_cover_prefers_aggregates_and_refuses_partial_categories():
     table = _wmd_docs.parse_list1(TEXT)
     present = {"1064", "1067", "1071", "1001", "1002", "1025"}
-    assert _wmd_docs.list1_cover("I20-I25", table, present) == (["1067"], [], [])
-    assert _wmd_docs.list1_cover("I00-I99", table, present)[0] == ["1064"]
+    cover = _wmd_docs.list1_cover("I20-I25", table, present)
+    assert (cover.add, cover.subtract, cover.absent, cover.in_doubt) == (["1067"], [], [], 0)
+    assert _wmd_docs.list1_cover("I00-I99", table, present).add == ["1064"]
     with pytest.raises(SourceError, match="ask for 101:1067"):
         _wmd_docs.list1_cover("I21", table, present)
 
 
 def test_cover_counts_absent_codes_as_zero_and_reports_unlisted_categories():
     table = _wmd_docs.parse_list1(TEXT)
-    chosen, absent, left_out = _wmd_docs.list1_cover("A00-A20", table, {"1001", "1025"})
-    assert chosen == [] and absent == ["1002"]
-    assert left_out[0] == "A01" and left_out[-1] == "A20"
+    cover = _wmd_docs.list1_cover("A00-A20", table, {"1001", "1025"})
+    assert cover.add == [] and cover.absent == ["1002"] and cover.subtract == []
+    assert _wmd_docs.labels(cover.left_out) == ["A01-A20"]
 
 
 def test_cover_refuses_when_a_code_straddles_the_range():
     table = _wmd_docs.parse_list1(TEXT)
     with pytest.raises(SourceError, match="cannot be built exactly"):
         _wmd_docs.list1_cover("A00-A99", table, {"1001", "1002", "1025"})
+
+
+def test_cover_keeps_entries_defined_at_four_characters_apart():
+    """U07.0 used to be answered with the COVID-19 entry (U07.1-U07.2), because only three characters were kept."""
+    table = _wmd_docs.parse_list1(TEXT)
+    present = {"1902", "1903"}
+    assert _wmd_docs.list1_cover("U07.0", table, present).add == ["1902"]
+    assert _wmd_docs.list1_cover("U07.1-U07.2", table, present).add == ["1903"]
+    assert _wmd_docs.list1_cover("U07", table, present).add == ["1902", "1903"]
+    with pytest.raises(SourceError, match="ask for 101:1903"):
+        _wmd_docs.list1_cover("U07.1", table, present)
+
+
+def test_cover_uses_a_parent_minus_its_listed_remainder():
+    """C00-C97 is "Group five" (C00-D48) minus its remainder (D00-D48); the sub-items miss C35 to C39."""
+    table = _wmd_docs.parse_list1(TEXT)
+    cover = _wmd_docs.list1_cover("C00-C97", table, {"1026", "1027", "1046", "1047"})
+    assert cover.add == ["1026"] and cover.subtract == ["1047"] and cover.left_out == set()
+    assert _wmd_docs.labels(cover.extra) == ["C98-C99"]
+    # Without the parent row in the data, the sub-items are added and the unlisted categories are named.
+    summed = _wmd_docs.list1_cover("C00-C97", table, {"1027", "1046", "1047"})
+    assert summed.add == ["1027", "1046"] and summed.subtract == []
+    assert _wmd_docs.labels(summed.left_out) == ["C35-C39"]
+    # A remainder without rows is counted as zero.
+    alone = _wmd_docs.list1_cover("C00-C97", table, {"1026", "1027", "1046"})
+    assert alone.add == ["1026"] and alone.subtract == [] and alone.absent == ["1047"]
 
 
 def test_parse_table6_reads_chapter_and_remainder_codes():

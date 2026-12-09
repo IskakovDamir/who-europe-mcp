@@ -164,7 +164,11 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
             "matched": description,
             "icd_list": icd_list,
             "codes_matched": len(codes),
-            "top_codes": [{"code": c, "deaths": d} for c, d in codes.most_common(20)],
+            # A cause built as one row minus another lists the subtracted code with "subtracted": true.
+            "top_codes": [
+                {"code": c, "deaths": abs(d), **({"subtracted": True} if d < 0 else {})}
+                for c, d in codes.most_common(20)
+            ],
         },
         "age_format": {
             "codes": aggregate["age_formats"],

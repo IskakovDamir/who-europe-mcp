@@ -159,6 +159,23 @@ class Row:
     def from_json(cls, value: list[Any]) -> Row:
         return cls(*value)
 
+    def negated(self) -> Row:
+        """The same row with every count negated, for a cause that is computed as one row minus another."""
+
+        def flip(values: list[int | None]) -> list[int | None]:
+            return [None if v is None else -v for v in values]
+
+        return Row(
+            self.year,
+            self.icd_list,
+            self.cause,
+            self.sex,
+            self.age_format,
+            self.infant_format,
+            flip(self.deaths),
+            flip(self.infant_deaths),
+        )
+
 
 def _int(value: str) -> int | None:
     value = value.strip()
@@ -450,18 +467,10 @@ def select_cause(
             )
         return [r for r in in_list if r.cause.upper() == code], f"code {code} of list {icd_list}"
     if icd_list == "101" and list1 is not None:
-        from who_europe_mcp._wmd_docs import list1_cover
+        from who_europe_mcp._wmd_docs import list1_rows
 
         icd10_matcher(spec)  # validates the syntax with the usual message
-        chosen, absent, left_out = list1_cover(spec.upper(), list1, {r.cause for r in in_list})
-        described = ", ".join(f"{c} ({list1[c]['name']})" for c in chosen)
-        note = f"; codes absent from the data and counted as zero: {', '.join(absent)}" if absent else ""
-        if left_out:
-            note += (
-                f"; List 1 does not list {', '.join(left_out)} separately, so deaths coded there (if any) are only in "
-                "a wider aggregate and are not included"
-            )
-        return [r for r in in_list if r.cause in chosen], f"ICD-10 {spec.upper()} as list 101 codes {described}{note}"
+        return list1_rows(in_list, spec, list1)
     if icd_list not in DETAILED_LISTS:
         raise SourceError(
             f"This country-year reports causes in the condensed list {icd_list}, which has no detailed ICD-10 codes. "

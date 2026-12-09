@@ -164,3 +164,30 @@ async def test_statements_quoted_from_whos_documentation_are_in_the_pdf():
     assert "10M ICD10 3 and 4 (detailed) character list." in flat
     assert "CH00 A00-Y89 ALL CAUSES OF DEATH" in flat
     assert 'cause "AAA" refers to total deaths from all causes combined' in flat
+
+
+async def test_list_101_special_codes_and_malignant_neoplasms(call_tool):
+    """Andorra 2020 and Turkmenistan 1999 and 2013 report in the condensed list 101 (checked 2026-12-09)."""
+    api = (
+        await call_tool(
+            "get_measure_data",
+            {"measure_code": "HFAMDB_619", "countries": ["TKM"], "years": "1999,2013", "sex": ["ALL"]},
+        )
+    ).structured_content
+    hfa = {r["year"]: r["value"] for r in api["rows"]}
+    # The listed malignant sub-items add up to 1,116 and 2,471; "Neoplasms" minus "Remainder of neoplasms" gives
+    # the values that HFAMDB_619 (malignant neoplasms, number of deaths) holds.
+    for year, deaths in {1999: 1820, 2013: 2472}.items():
+        raw = (
+            await call_tool("get_deaths_by_age", {"country": "TKM", "year": year, "cause": "C00-C97"})
+        ).structured_content
+        assert raw["total"] == hfa[year] == deaths, year
+        assert "1026 (Neoplasms) minus 1047 (Remainder of neoplasms)" in raw["cause"]["matched"]
+    vaping = (
+        await call_tool("get_deaths_by_age", {"country": "AND", "year": 2020, "cause": "U07.0"})
+    ).structured_content
+    assert vaping["total"] == 0 and "1903" not in vaping["cause"]["matched"]
+    covid = (
+        await call_tool("get_deaths_by_age", {"country": "AND", "year": 2020, "cause": "U07.1-U07.2"})
+    ).structured_content
+    assert covid["total"] == 81 and "1903 (COVID-19)" in covid["cause"]["matched"]
