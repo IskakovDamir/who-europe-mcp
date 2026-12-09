@@ -191,3 +191,15 @@ async def test_list_101_special_codes_and_malignant_neoplasms(call_tool):
         await call_tool("get_deaths_by_age", {"country": "AND", "year": 2020, "cause": "U07.1-U07.2"})
     ).structured_content
     assert covid["total"] == 81 and "1903 (COVID-19)" in covid["cause"]["matched"]
+
+
+async def test_under_registration_caveat_for_the_caucasus_and_the_raw_files(call_tool):
+    geo = (
+        await call_tool("get_measure_data", {"measure_code": "HFAMDB_98", "countries": ["GEO"], "years": "2019"})
+    ).structured_content
+    assert any("under-registration" in c for c in geo["source"]["caveats"])
+    tjk = (await call_tool("list_mortality_causes", {"country": "TJK", "year": 2019, "prefix": "I"})).structured_content
+    assert any("under-registration" in c for c in tjk["source"]["caveats"])
+    groups = (await call_tool("list_countries", {"group": "WESTERN_BALKANS"})).structured_content
+    # The members of WHO/Europe's group, which the server uses for "some countries in the Balkans region".
+    assert {c["code"] for c in groups["countries"]} == {"ALB", "BIH", "MNE", "MKD", "SRB", "RS-XKX"}

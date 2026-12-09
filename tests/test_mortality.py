@@ -534,3 +534,15 @@ async def test_list_101_range_from_a_parent_minus_its_remainder(wmd_files, fake_
         await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2013, "cause": "C00-D48"})
     ).structured_content
     assert whole["total"] == 20 and whole["cause"]["top_codes"] == [{"code": "1026", "deaths": 20}]
+
+
+async def test_under_registration_caveat_follows_the_regions_of_whos_note(wmd_files, call_tool):
+    """list_mortality_causes carried no such caveat, and only Central Asia had it in the other tools."""
+    kaz = (await call_tool("list_mortality_causes", {"country": "KAZ", "year": 2019})).structured_content
+    assert any("under-registration" in c for c in kaz["source"]["caveats"])
+    bih = (await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2020})).structured_content
+    assert any("some countries in the Balkans region" in c for c in bih["source"]["caveats"])
+    fin = (await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020})).structured_content
+    assert not any("under-registration" in c for c in fin["source"]["caveats"])
+    fin_list = (await call_tool("list_mortality_causes", {"country": "FIN", "year": 2020})).structured_content
+    assert not any("under-registration" in c for c in fin_list["source"]["caveats"])

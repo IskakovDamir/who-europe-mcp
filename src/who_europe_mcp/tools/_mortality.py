@@ -234,10 +234,10 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
                 entry["btl_items"] = names[code]["btl_items"]
         return entry
 
-    caveats = []
+    caveats = mortality_caveats([iso3], is_mortality=True)
     if not prefix or prefix.strip().upper()[:1] in ("V", "W", "X", "Y"):
         lumped = _external_caveat(rows, icd_list, f"{name} in {int(year)}")
-        caveats = [lumped] if lumped else []
+        caveats += [lumped] if lumped else []
     return {
         "country": {"iso3": iso3, "wmd_code": code, "name": name},
         "year": int(year),

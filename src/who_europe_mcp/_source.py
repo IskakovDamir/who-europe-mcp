@@ -11,12 +11,23 @@ WHO_LICENCE = (
     "WHO material is published under CC BY-NC-SA 3.0 IGO unless stated otherwise; "
     "see https://www.who.int/about/policies/publishing/copyright"
 )
-CENTRAL_ASIA = frozenset({"KAZ", "KGZ", "TJK", "TKM", "UZB", "CARINFONET", "CENTRAL_ASIA"})
+# WHO/Europe's note on under-registration names three regions and no countries: "the central Asian republics, the
+# Caucasus countries and some countries in the Balkans region". The codes below are the five Central Asian republics
+# (the members of WHO/Europe's group CARINFONET), the three Caucasus countries, and the members of WHO/Europe's
+# country group WESTERN_BALKANS as the Data Warehouse listed them on 2026-12-09 (RS-XKX is its code for Kosovo).
+# SCG is the former Serbia and Montenegro in the raw files. The group codes stand for a request by group.
+UNDER_REGISTRATION_NOTE_CODES = frozenset(
+    {"KAZ", "KGZ", "TJK", "TKM", "UZB", "CARINFONET", "CENTRAL_ASIA"}
+    | {"ARM", "AZE", "GEO"}
+    | {"ALB", "BIH", "MNE", "MKD", "SRB", "RS-XKX", "SCG", "WESTERN_BALKANS"}
+)
 UNDER_REGISTRATION_CAVEAT = (
     'WHO/Europe notes that "Mortality rates for some countries may be biased due to the under-registration of '
     "death cases, particularly in the central Asian republics, the Caucasus countries and some countries in the "
-    'Balkans region" (measure note on HFAMDB_113). Low death counts or rates for these countries may reflect '
-    "incomplete registration of deaths."
+    'Balkans region" (measure note on HFAMDB_113). The note names regions and no countries. This server attaches it '
+    "to the five Central Asian republics, to Armenia, Azerbaijan and Georgia, and to the members of WHO/Europe's "
+    "Western Balkans country group. Low death counts or rates for these countries may reflect incomplete "
+    "registration of deaths."
 )
 
 
@@ -63,7 +74,7 @@ def who_europe_source(
 
 def mortality_caveats(codes: Iterable[str], *, is_mortality: bool) -> list[str]:
     """Return the caveats that apply to mortality data for the given country or group codes."""
-    if is_mortality and CENTRAL_ASIA.intersection(code.upper() for code in codes):
+    if is_mortality and UNDER_REGISTRATION_NOTE_CODES.intersection(code.upper() for code in codes):
         return [UNDER_REGISTRATION_CAVEAT]
     return []
 

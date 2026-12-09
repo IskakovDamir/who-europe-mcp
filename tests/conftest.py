@@ -91,6 +91,26 @@ def who_api():
     return api
 
 
+@pytest.fixture
+def who_api_with():
+    """Install a WhoEuropeApi that asks ``override(request)`` first and replays the recorded answers otherwise."""
+    from who_europe_mcp._api import WhoEuropeApi, use_api
+    from who_europe_mcp._http import HttpClient
+
+    def install(override):
+        replay = replay_handler()
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            answer = override(request)
+            return answer if answer is not None else replay(request)
+
+        api = WhoEuropeApi(http=HttpClient(transport=httpx.MockTransport(handler), backoff=0))
+        use_api(api)
+        return api
+
+    return install
+
+
 async def call(name: str, arguments: dict | None = None):
     """Call a tool through an in-memory MCP client and return the CallToolResult."""
     from mcp.client import Client

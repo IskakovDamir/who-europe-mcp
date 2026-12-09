@@ -1,3 +1,5 @@
+import httpx
+
 ARGS_98 = {"measure_code": "HFAMDB_98", "countries": ["CARINFONET"], "years": "2013-2019"}
 
 
@@ -79,3 +81,48 @@ async def test_values_match_the_gateway_website(who_api, call_tool):
     rows = {(r["country"], r["year"]): r["value"] for r in data["rows"] if r["sex"] == "ALL"}
     for cell, expected in GATEWAY_SPOT_CHECKS.items():
         assert rows[cell] == expected, cell
+
+
+def test_under_registration_note_covers_the_three_regions_it_names():
+    """WHO/Europe's note names Central Asia, the Caucasus and the Balkans; only Central Asia carried it."""
+    from who_europe_mcp._source import mortality_caveats
+
+    for code in (
+        "KAZ",
+        "KGZ",
+        "TJK",
+        "TKM",
+        "UZB",
+        "ARM",
+        "AZE",
+        "GEO",
+        "ALB",
+        "BIH",
+        "MNE",
+        "MKD",
+        "SRB",
+        "carinfonet",
+    ):
+        assert mortality_caveats([code], is_mortality=True), code
+    for code in ("FIN", "DEU", "GRC", "RUS", "WHO_EURO"):
+        assert mortality_caveats([code], is_mortality=True) == [], code
+    assert mortality_caveats(["GEO"], is_mortality=False) == []
+    text = mortality_caveats(["GEO"], is_mortality=True)[0]
+    assert "the Caucasus countries" in text and "names regions and no countries" in text
+
+
+async def test_measure_data_for_a_caucasus_country_carries_the_caveat(who_api_with, call_tool):
+    """Invented values in the API's layout, served for Georgia by a mocked transport."""
+
+    def georgia(request: httpx.Request) -> httpx.Response | None:
+        if not request.url.path.endswith("/measures/HFAMDB_98"):
+            return None
+        fact = {"dimensions": {"COUNTRY": "GEO", "YEAR": "2019", "SEX": "ALL"}, "value": {"numeric": 12.0}}
+        return httpx.Response(200, json={"code": "HFAMDB_98", "full_name": "All causes, deaths", "data": [fact]})
+
+    who_api_with(georgia)
+    data = (
+        await call_tool("get_measure_data", {"measure_code": "HFAMDB_98", "countries": ["GEO"], "years": "2019"})
+    ).structured_content
+    assert data["rows"][0]["value"] == 12.0
+    assert any("the Caucasus countries" in c for c in data["source"]["caveats"])
