@@ -10,7 +10,7 @@ An MCP server that gives AI agents two WHO mortality sources and a years-of-life
 
 The server was built with Central Asia in mind (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan and Uzbekistan), and it works for every country in the WHO European Region. It calls WHO directly, needs no API key, and every response carries a `source` block with the data set, the request URL, the data version, the retrieval time, the citation and the conditions of use.
 
-Status: version 0.1.0 is on [PyPI](https://pypi.org/project/who-europe-mcp/) (released 2026-12-08). The project is young; please report problems as GitHub issues.
+Status: the package is on [PyPI](https://pypi.org/project/who-europe-mcp/) (first released 2026-12-08). The project is young; please report problems as GitHub issues.
 
 ## Install
 
