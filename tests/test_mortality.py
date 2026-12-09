@@ -266,11 +266,16 @@ async def test_icd9_years_come_from_the_icd9_file(wmd_files, call_tool):
     assert wmd_files.requests == ["morticd10_part1.zip", "morticd09.zip"]
 
 
-async def test_missing_year_lists_what_exists(wmd_files, call_tool):
+async def test_missing_year_lists_the_years_of_every_file(wmd_files, call_tool):
+    """The message used to name only the files it had tried, so a country could appear to have no years at all."""
     result = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2018})
     assert result.is_error
-    assert "no deaths for Kazakhstan (KAZ) in 2018" in result.content[0].text
-    assert "morticd10_part5: 2019" in result.content[0].text
+    text = result.content[0].text
+    assert "no deaths for Kazakhstan (KAZ) in 2018" in text
+    assert "They hold Kazakhstan for 2005, 2019." in text
+    assert set(wmd_files.requests) == {f"{name}.zip" for name in _wmd.ALL_FILES}
+    nothing = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2019})
+    assert nothing.is_error and "They hold no year for Turkmenistan." in nothing.content[0].text
 
 
 async def test_unknown_inputs_are_explained(wmd_files, call_tool):

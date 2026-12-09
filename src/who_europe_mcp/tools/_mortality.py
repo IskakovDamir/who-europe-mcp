@@ -36,19 +36,20 @@ async def load_year(country: str, year: int) -> tuple[tuple[str, str, str], list
     """
     iso3, code, name = _wmd.resolve_country(country)
     files = get_files()
-    tried: list[tuple[str, list[_wmd.Row], dict[str, Any]]] = []
     for file_name in (_wmd.file_for_year(int(year)), _wmd.ICD9_FILE):
         rows, meta = await files.rows(file_name, code)
         year_rows = [r for r in rows if r.year == int(year)]
         if year_rows:
             return (iso3, code, name), year_rows, [meta]
-        tried.append((file_name, rows, meta))
-    found = "; ".join(
-        f"{file_name}: {', '.join(year_ranges(r.year for r in rows)) or 'no years'}" for file_name, rows, _ in tried
-    )
+    # The year is missing, so every file is read once to tell the caller which years this country does have.
+    years: set[int] = set()
+    for file_name in _wmd.ALL_FILES:
+        rows, _meta = await files.rows(file_name, code)
+        years.update(r.year for r in rows)
+    held = f"They hold {name} for {', '.join(year_ranges(years))}" if years else f"They hold no year for {name}"
     raise SourceError(
-        f"The WHO Mortality Database has no deaths for {name} ({iso3}) in {year}. Years present in the files "
-        f"checked: {found}."
+        f"The WHO Mortality Database has no deaths for {name} ({iso3}) in {year}. All of its ICD-9 and ICD-10 "
+        f"files were checked. {held}."
     )
 
 

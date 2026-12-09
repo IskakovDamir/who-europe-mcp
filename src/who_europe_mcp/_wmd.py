@@ -37,6 +37,7 @@ ICD10_PARTS: list[tuple[str, int | None, int | None]] = [
     ("morticd10_part6", 2021, None),
 ]
 ICD9_FILE = "morticd09"
+ALL_FILES = [ICD9_FILE, *(name for name, _first, _last in ICD10_PARTS)]
 # The all-causes code of each list in WHO's documentation: Table 5 (B00 in the ICD-9 Basic Tabulation List), Table 8
 # (1000 in list 101), the note under Table 9 (AAA in the detailed lists) and Table 10 (CH00 in Portugal's list UE1).
 ALL_CAUSES = {

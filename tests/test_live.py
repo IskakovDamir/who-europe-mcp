@@ -125,3 +125,10 @@ async def test_list_10m_years_match_hfa_mdb(call_tool):
         raw = (await call_tool("get_deaths_by_age", {"country": country, "year": year})).structured_content
         assert raw["cause"]["icd_list"] == "10M", (country, year)
         assert raw["total"] == hfa[(country, year)] == deaths, (country, year)
+
+
+async def test_a_missing_year_names_the_years_that_exist(call_tool):
+    """Turkmenistan is in the files for 1981 to 2015 with a gap in 1983 and 1984 (checked 2026-12-09)."""
+    result = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 2019})
+    assert result.is_error
+    assert "They hold Turkmenistan for 1981-1982, 1985-2015." in result.content[0].text
