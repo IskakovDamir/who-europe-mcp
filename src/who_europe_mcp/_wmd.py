@@ -203,19 +203,21 @@ class MortalityFiles:
         """Download URL of a raw file."""
         return f"{self.base_url}{name}.zip"
 
+    @_cache.guarded
     async def download(self, name: str) -> dict[str, Any]:
-        """Make sure ``name`` is in the cache and return its metadata (URL, Last-Modified, size, download time)."""
+        """Make sure ``name`` is in the cache and return its metadata (URL, Last-Modified, size, download time).
+
+        Sessions that share a cache may download the same file at the same moment. Each writes through a temporary
+        file of its own, so the last complete download wins and no session sees a partial file.
+        """
         folder = self._dir()
         meta_path = folder / f"{name}.json"
         zip_path = folder / f"{name}.zip"
-        if meta_path.exists() and zip_path.exists():
-            meta = json.loads(meta_path.read_text())
-            if time.time() - meta.get("downloaded_epoch", 0) < REFRESH_SECONDS:
-                return meta
+        meta = _cache.read_json(meta_path)
+        if meta and zip_path.exists() and time.time() - meta.get("downloaded_epoch", 0) < REFRESH_SECONDS:
+            return meta
         response = await self.http.get(self.url(name))
-        tmp = zip_path.with_suffix(".tmp")
-        tmp.write_bytes(response.content)
-        tmp.replace(zip_path)
+        _cache.write_atomic(zip_path, response.content)
         meta = {
             "file": f"{name}.zip",
             "url": self.url(name),
@@ -225,20 +227,28 @@ class MortalityFiles:
             "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "downloaded_epoch": time.time(),
         }
-        meta_path.write_text(json.dumps(meta))
+        _cache.write_atomic(meta_path, json.dumps(meta))
         return meta
 
+    @_cache.guarded
     async def rows(self, name: str, wmd_code: str) -> tuple[list[Row], dict[str, Any]]:
         """All national rows of one country in one raw file, with the file's metadata."""
         meta = await self.download(name)
         extract = self._dir() / f"{name}.{wmd_code}.json"
         stamp = f"{EXTRACT_VERSION}|{meta.get('etag')}|{meta.get('last_modified')}|{meta.get('bytes')}"
-        if extract.exists():
-            cached = json.loads(extract.read_text())
-            if cached.get("stamp") == stamp:
-                return [Row.from_json(r) for r in cached["rows"]], meta
-        rows = self._parse(self._dir() / f"{name}.zip", wmd_code)
-        extract.write_text(json.dumps({"stamp": stamp, "rows": [r.to_json() for r in rows]}))
+        cached = _cache.read_json(extract)
+        if cached and cached.get("stamp") == stamp:
+            return [Row.from_json(r) for r in cached["rows"]], meta
+        try:
+            rows = self._parse(self._dir() / f"{name}.zip", wmd_code)
+        except zipfile.BadZipFile as exc:
+            # Forget the download, so that the next call fetches the file again.
+            (self._dir() / f"{name}.json").unlink(missing_ok=True)
+            raise SourceError(
+                f"{name}.zip in the local cache is not a complete zip archive ({exc}). The server will download it "
+                "from WHO again on the next call. Try the call again."
+            ) from exc
+        _cache.write_atomic(extract, json.dumps({"stamp": stamp, "rows": [r.to_json() for r in rows]}))
         return rows, meta
 
     @staticmethod

@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import hashlib
 import json
 import os
 import re
+import tempfile
 import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, ParamSpec, TypeVar
 
 import platformdirs
 
+from who_europe_mcp._http import SourceError
+
 CACHE_ENV = "WHO_EUROPE_MCP_CACHE_DIR"
+P = ParamSpec("P")
+T = TypeVar("T")
 
 
 def cache_dir() -> Path:
@@ -27,6 +35,49 @@ def cache_dir() -> Path:
     return path
 
 
+def write_atomic(path: Path, data: bytes | str) -> None:
+    """Write ``data`` to ``path`` through a temporary file with a name of its own, then ``os.replace``.
+
+    Several sessions can share one cache directory. With a temporary name of its own, no writer can take or
+    truncate the file of another, and a reader sees either the old file or the complete new one.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(data.encode("utf-8") if isinstance(data, str) else data)
+        os.replace(temporary, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+
+
+def read_json(path: Path) -> Any | None:
+    """Return the JSON in ``path``, or None when the file is missing or does not hold complete JSON."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def guarded(func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]:
+    """Turn an ``OSError`` from the cache into a ``SourceError`` that tells the agent to try again."""
+
+    @functools.wraps(func)
+    async def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
+        try:
+            return await func(*args, **kwargs)
+        except OSError as exc:
+            where = os.environ.get(CACHE_ENV) or platformdirs.user_cache_dir("who-europe-mcp", appauthor=False)
+            raise SourceError(
+                f"The local cache in {where} could not be read or written ({type(exc).__name__}: {exc}). Another "
+                "session that shares this cache may have been updating it at the same moment. Try the call again."
+            ) from exc
+
+    return wrapper
+
+
 def _path_for(key: str) -> Path:
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", key)[:80]
     digest = hashlib.sha256(key.encode()).hexdigest()[:12]
@@ -38,9 +89,8 @@ def get_entry(key: str, *, max_age: float | None = None, stamp: str | None = Non
 
     The answer is None if the entry is missing, older than ``max_age`` seconds or has another stamp.
     """
-    path = _path_for(key)
     try:
-        entry = json.loads(path.read_text(encoding="utf-8"))
+        entry = json.loads(_path_for(key).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     stored_at = entry.get("stored_at", 0)
@@ -61,11 +111,5 @@ def get(key: str, *, max_age: float | None = None, stamp: str | None = None) -> 
 
 def put(key: str, value: Any, *, stamp: str | None = None) -> None:
     """Store ``value`` under ``key``; failures to write are ignored because the cache is only an optimisation."""
-    path = _path_for(key)
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"stored_at": time.time(), "stamp": stamp, "value": value}), encoding="utf-8")
-        tmp.replace(path)
-    except OSError:
-        pass
+    with contextlib.suppress(OSError):
+        write_atomic(_path_for(key), json.dumps({"stored_at": time.time(), "stamp": stamp, "value": value}))

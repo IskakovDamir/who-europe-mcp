@@ -346,15 +346,13 @@ async def documentation_text(http: HttpClient | None = None) -> tuple[str, dict[
     return text, source
 
 
+@_cache.guarded
 async def load(http: HttpClient | None = None) -> dict[str, Any]:
     """Return {"101": ..., "09B": ..., "source": ...}, reading WHO's documentation once and caching the result."""
-    folder = _cache.cache_dir() / "who-mortality-database"
-    folder.mkdir(parents=True, exist_ok=True)
-    parsed_path = folder / "documentation_lists.json"
-    if parsed_path.exists():
-        cached = json.loads(parsed_path.read_text())
-        if cached.get("parser") == PARSER_VERSION:
-            return cached
+    parsed_path = _cache.cache_dir() / "who-mortality-database" / "documentation_lists.json"
+    cached = _cache.read_json(parsed_path)
+    if cached and cached.get("parser") == PARSER_VERSION:
+        return cached
     text, source = await documentation_text(http)
     result = {
         "parser": PARSER_VERSION,
@@ -363,5 +361,5 @@ async def load(http: HttpClient | None = None) -> dict[str, Any]:
         "09N": {**parse_btl(text), **parse_table6(text)},
         "source": source,
     }
-    parsed_path.write_text(json.dumps(result))
+    _cache.write_atomic(parsed_path, json.dumps(result))
     return result

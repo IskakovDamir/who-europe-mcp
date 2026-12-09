@@ -3,48 +3,13 @@
 WHO asks that the raw files are not passed on, so every file here is synthetic: invented numbers in the real layout.
 """
 
-import csv
-import io
-import zipfile
-
 import httpx
 import pytest
+from synthetic import row, zipped
 
 from who_europe_mcp import _wmd
 from who_europe_mcp._http import HttpClient, SourceError
 from who_europe_mcp.tools import _mortality
-
-HEADER = (
-    ["Country", "Admin1", "SubDiv", "Year", "List", "Cause", "Sex", "Frmat", "IM_Frmat"]
-    + [f"Deaths{n}" for n in range(1, 27)]
-    + [f"IM_Deaths{n}" for n in range(1, 5)]
-)
-
-
-def row(
-    country, year, icd_list, cause, sex, frmat, by_column, infant=("", "", "", ""), im_frmat="01", admin1="", total=None
-):
-    """Build one raw row; ``by_column`` maps Deaths column numbers (2 to 26) to counts, Deaths1 is their sum.
-
-    ``total`` sets Deaths1 directly for rows in age format 09, which have no columns by age.
-    """
-    deaths = [""] * 26
-    for n, value in by_column.items():
-        deaths[n - 1] = str(value)
-    deaths[0] = str(sum(by_column.values()) if total is None else total)
-    return [country, admin1, "", str(year), icd_list, cause, str(sex), frmat, im_frmat, *deaths, *infant]
-
-
-def zipped(name, rows):
-    text = io.StringIO()
-    writer = csv.writer(text)
-    writer.writerow(HEADER)
-    writer.writerows(rows)
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr(name, text.getvalue())
-    return buffer.getvalue()
-
 
 # Kazakhstan 2019 in the full format 00 with detailed ICD-10 codes (list 104).
 KAZ_I219_M = {2: 1, 16: 10, 18: 20, 22: 5, 23: 3, 24: 2, 25: 1}

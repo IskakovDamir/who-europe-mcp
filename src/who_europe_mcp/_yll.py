@@ -119,26 +119,24 @@ def _pdf_text(data: bytes) -> str:
     return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
+@_cache.guarded
 async def load_who_ghe(http: HttpClient | None = None) -> LifeTable:
     """Download WHO's GHE methods PDF into the cache (once) and read the standard loss function from Table 2.1."""
     folder = _cache.cache_dir() / "life-tables"
-    folder.mkdir(parents=True, exist_ok=True)
     pdf = folder / "ghe2023_daly_methods.pdf"
     if not pdf.exists():
         response = await (http or HttpClient(timeout=120.0)).get(GHE_PDF_URL)
-        pdf.write_bytes(response.content)
+        _cache.write_atomic(pdf, response.content)
     data = pdf.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     parsed_path = folder / "who_ghe_2023.json"
-    parsed = None
-    if parsed_path.exists():
-        parsed = json.loads(parsed_path.read_text())
-        if parsed.get("sha256") != digest or parsed.get("parser") != PARSER_VERSION:
-            parsed = None
+    parsed = _cache.read_json(parsed_path)
+    if parsed and (parsed.get("sha256") != digest or parsed.get("parser") != PARSER_VERSION):
+        parsed = None
     if parsed is None:
         values, corrections = parse_ghe_table(_pdf_text(data))
         parsed = {"sha256": digest, "parser": PARSER_VERSION, "values": values, "corrections": corrections}
-        parsed_path.write_text(json.dumps(parsed))
+        _cache.write_atomic(parsed_path, json.dumps(parsed))
     notes = list(parsed["corrections"])
     if digest != GHE_PDF_SHA256:
         notes.append(
@@ -178,7 +176,12 @@ def load_life_table_csv(path: str, *, name: str = "gbd", citation: str = GBD_CIT
     file = Path(path).expanduser()
     if not file.is_file():
         raise SourceError(f"Life table file {str(file)!r} does not exist.")
-    with file.open(encoding="utf-8-sig", newline="") as handle:
+    try:
+        text = file.read_text(encoding="utf-8-sig")
+        digest = hashlib.sha256(file.read_bytes()).hexdigest()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SourceError(f"Life table file {str(file)!r} could not be read as UTF-8 text ({exc}).") from exc
+    with io.StringIO(text, newline="") as handle:
         reader = csv.DictReader(handle)
         # IHME's GBD 2023 file is headed "Age,Life Expectancy", so spaces and hyphens count as underscores.
         columns = {re.sub(r"[\s-]+", "_", c.strip().lower()): c for c in reader.fieldnames or []}
@@ -204,7 +207,6 @@ def load_life_table_csv(path: str, *, name: str = "gbd", citation: str = GBD_CIT
     pairs = sorted(dict(pairs).items())
     if len(pairs) < 2:
         raise SourceError(f"{file.name} has fewer than two usable rows of age and life expectancy.")
-    digest = hashlib.sha256(file.read_bytes()).hexdigest()
     return LifeTable(
         name=name,
         citation=citation,
