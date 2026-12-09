@@ -36,6 +36,11 @@ def utc_now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def iso_time(epoch: float) -> str:
+    """Format seconds since the epoch as an ISO 8601 UTC string with seconds precision."""
+    return datetime.fromtimestamp(epoch, UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
 def accessed_date(iso: str) -> str:
     """Format an ISO timestamp as a citation access date, for example "8 December 2026"."""
     moment = datetime.fromisoformat(iso.replace("Z", "+00:00"))
@@ -123,7 +128,8 @@ def yll_source(*, deaths: dict[str, Any] | None, life_table: dict[str, Any], com
 
     ``deaths`` is the ``source`` block of the deaths answer, or None when the caller supplied the deaths. The keys
     shared with the other blocks (``dataset``, ``request_url``, ``files``, ``retrieved_at``, ``citation``,
-    ``caveats``) keep their meaning, so code that reads them works unchanged.
+    ``caveats``) keep their meaning, so code that reads them works unchanged. ``retrieved_at`` is the time the
+    deaths were downloaded from WHO, and ``life_table.retrieved_at`` the time WHO's life table PDF was downloaded.
     """
     deaths = deaths or {}
     deaths_set = deaths.get("dataset") or "deaths supplied in the tool call"
@@ -133,7 +139,7 @@ def yll_source(*, deaths: dict[str, Any] | None, life_table: dict[str, Any], com
         "dataset": f"Years of life lost from {deaths_set} with the {life_table['name']} life table",
         "request_url": deaths.get("request_url"),
         "files": deaths.get("files", []),
-        "life_table": {key: life_table[key] for key in ("name", "citation", "obtained_from")},
+        "life_table": {key: life_table.get(key) for key in ("name", "citation", "obtained_from", "retrieved_at")},
         "retrieved_at": deaths.get("retrieved_at"),
         "computed_at": computed_at,
         "citation": f"{deaths_citation} Life table: {life_table['citation']}",
@@ -142,8 +148,13 @@ def yll_source(*, deaths: dict[str, Any] | None, life_table: dict[str, Any], com
     }
 
 
-def wmd_source(*, files: list[dict[str, Any]], retrieved_at: str, caveats: Iterable[str] = ()) -> dict[str, Any]:
-    """Build the ``source`` block for answers computed from the WHO Mortality Database raw files."""
+def wmd_source(*, files: list[dict[str, Any]], caveats: Iterable[str] = ()) -> dict[str, Any]:
+    """Build the ``source`` block for answers computed from the WHO Mortality Database raw files.
+
+    ``retrieved_at`` and the access date of the citation are the time the oldest file used was downloaded from WHO,
+    since a file in the cache is reused for 30 days and the time of the tool call would overstate its freshness.
+    """
+    retrieved_at = min((f["downloaded_at"] for f in files if f.get("downloaded_at")), default=utc_now())
     names = ", ".join(f"{f['file']} (last modified {f.get('last_modified') or 'unknown'})" for f in files)
     citation = (
         f"World Health Organization. WHO Mortality Database, raw data files: {names}. Geneva: WHO. "

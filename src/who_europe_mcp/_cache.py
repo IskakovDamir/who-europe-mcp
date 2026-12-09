@@ -33,18 +33,30 @@ def _path_for(key: str) -> Path:
     return cache_dir() / "json" / f"{safe}-{digest}.json"
 
 
-def get(key: str, *, max_age: float | None = None, stamp: str | None = None) -> Any | None:
-    """Return the cached value for ``key``, or None if it is missing, older than ``max_age`` seconds or has another stamp."""
+def get_entry(key: str, *, max_age: float | None = None, stamp: str | None = None) -> tuple[Any, float] | None:
+    """Return the cached value for ``key`` with the time it was stored (seconds since the epoch).
+
+    The answer is None if the entry is missing, older than ``max_age`` seconds or has another stamp.
+    """
     path = _path_for(key)
     try:
         entry = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if max_age is not None and time.time() - entry.get("stored_at", 0) > max_age:
+    stored_at = entry.get("stored_at", 0)
+    if max_age is not None and time.time() - stored_at > max_age:
         return None
     if stamp is not None and entry.get("stamp") != stamp:
         return None
-    return entry.get("value")
+    if entry.get("value") is None:
+        return None
+    return entry["value"], stored_at
+
+
+def get(key: str, *, max_age: float | None = None, stamp: str | None = None) -> Any | None:
+    """Return the cached value for ``key``, or None if it is missing, older than ``max_age`` seconds or has another stamp."""
+    entry = get_entry(key, max_age=max_age, stamp=stamp)
+    return None if entry is None else entry[0]
 
 
 def put(key: str, value: Any, *, stamp: str | None = None) -> None:

@@ -1,3 +1,19 @@
+import json
+import time
+
+from who_europe_mcp import _cache
+from who_europe_mcp._source import accessed_date, iso_time
+
+
+def age_cache_entry(key: str, seconds: float) -> str:
+    """Move the stored time of a cache entry into the past and return it as the ISO time the tools report."""
+    path = _cache._path_for(key)
+    entry = json.loads(path.read_text())
+    entry["stored_at"] = time.time() - seconds
+    path.write_text(json.dumps(entry))
+    return iso_time(entry["stored_at"])
+
+
 async def test_list_datasets(who_api, call_tool):
     result = await call_tool("list_datasets")
     assert not result.is_error
@@ -91,3 +107,27 @@ async def test_unknown_group_suggests_close_code(who_api, call_tool):
     result = await call_tool("list_countries", {"group": "CARINFONT"})
     assert result.is_error
     assert "Did you mean CARINFONET" in result.content[0].text
+
+
+async def test_retrieved_at_is_the_time_a_cached_answer_left_who(who_api, call_tool):
+    """A catalogue answer reused from the cache was reported as retrieved at the time of the call."""
+    await call_tool("list_datasets")
+    stored = age_cache_entry("data_sets", 20 * 3600)
+    source = (await call_tool("list_datasets")).structured_content["source"]
+    assert source["retrieved_at"] == stored
+    assert who_api.requests.count("/data_sets") == 1
+
+    await call_tool("list_countries")
+    await call_tool("list_countries", {"group": "CARINFONET"})
+    stored = age_cache_entry("countries", 3 * 24 * 3600)
+    source = (await call_tool("list_countries")).structured_content["source"]
+    assert source["retrieved_at"] == stored
+    assert f"Web. {accessed_date(stored)}." in source["citation"]
+    stored = age_cache_entry("country_group_CARINFONET", 2 * 24 * 3600)
+    source = (await call_tool("list_countries", {"group": "CARINFONET"})).structured_content["source"]
+    assert source["retrieved_at"] == stored and f"Web. {accessed_date(stored)}." in source["citation"]
+
+    await call_tool("search_measures", {"query": "heart"})
+    stored = age_cache_entry("measures_all", 20 * 3600)
+    source = (await call_tool("search_measures", {"query": "heart"})).structured_content["source"]
+    assert source["retrieved_at"] == stored

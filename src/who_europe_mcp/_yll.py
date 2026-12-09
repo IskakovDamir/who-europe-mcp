@@ -18,6 +18,7 @@ from typing import Any
 
 from who_europe_mcp import _cache
 from who_europe_mcp._http import HttpClient, SourceError
+from who_europe_mcp._source import iso_time
 
 GHE_PDF_URL = (
     "https://cdn.who.int/media/docs/default-source/gho-documents/global-health-estimates/ghe2023_daly_methods.pdf"
@@ -53,6 +54,7 @@ class LifeTable:
     exact_ages: list[tuple[float, float]] = field(default_factory=list)
     custom_groups: dict[str, float] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    retrieved_at: str | None = None  # when the server downloaded the table from its publisher, if it did
 
     def describe(self) -> dict[str, Any]:
         """Metadata about the table for the response (no values)."""
@@ -67,6 +69,7 @@ class LifeTable:
             "kind": kind,
             "citation": self.citation,
             "obtained_from": self.obtained_from,
+            "retrieved_at": self.retrieved_at,
             "notes": self.notes,
         }
 
@@ -148,6 +151,8 @@ async def load_who_ghe(http: HttpClient | None = None) -> LifeTable:
         obtained_from=f"{GHE_PDF_URL} (read on this machine, sha256 {digest})",
         group_values=parsed["values"],
         notes=notes,
+        # The PDF is downloaded once and kept, so the time of its download is the time the file was written.
+        retrieved_at=iso_time(pdf.stat().st_mtime),
     )
 
 

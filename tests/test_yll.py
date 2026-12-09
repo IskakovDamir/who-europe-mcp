@@ -1,5 +1,7 @@
 """Tests for the YLL calculator. Life table values here are invented; no real reference values ship in this repo."""
 
+import os
+
 import httpx
 import pytest
 
@@ -110,7 +112,7 @@ def test_ihme_gbd_2023_tmrlt_header(tmp_path):
     assert table.exact_ages == [(0.0, 90.5), (1.0, 89.5), (5.0, 85.5), (110.0, 4.5)]
 
 
-async def test_who_ghe_loader_downloads_once_and_flags_a_changed_pdf(monkeypatch):
+async def test_who_ghe_loader_downloads_once_and_flags_a_changed_pdf(monkeypatch, isolated_cache):
     calls = []
 
     def handler(request):
@@ -120,8 +122,12 @@ async def test_who_ghe_loader_downloads_once_and_flags_a_changed_pdf(monkeypatch
     monkeypatch.setattr(_yll, "_pdf_text", lambda data: fake_table_text())
     http = HttpClient(transport=httpx.MockTransport(handler), backoff=0)
     first = await _yll.load_who_ghe(http)
+    # The PDF is kept once downloaded, so the table reports the time of that download and never the time of the call.
+    pdf = isolated_cache / "life-tables" / "ghe2023_daly_methods.pdf"
+    os.utime(pdf, (1_790_000_000, 1_790_000_000))
     second = await _yll.load_who_ghe(http)
     assert len(calls) == 1
+    assert second.retrieved_at == "2026-09-21T14:13:20Z" and second.describe()["retrieved_at"] == second.retrieved_at
     assert first.group_values == second.group_values == FAKE_GHE
     assert any("differs from the version this server was checked against" in n for n in first.notes)
 

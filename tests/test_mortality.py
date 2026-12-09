@@ -546,3 +546,29 @@ async def test_under_registration_caveat_follows_the_regions_of_whos_note(wmd_fi
     assert not any("under-registration" in c for c in fin["source"]["caveats"])
     fin_list = (await call_tool("list_mortality_causes", {"country": "FIN", "year": 2020})).structured_content
     assert not any("under-registration" in c for c in fin_list["source"]["caveats"])
+
+
+async def test_retrieved_at_is_the_time_the_file_was_downloaded(wmd_files, call_tool, fake_ghe, isolated_cache):
+    """A raw file is reused for 30 days, and the answers used to give the time of the call as the access date."""
+    import json
+    import time
+
+    from who_europe_mcp._source import accessed_date, iso_time
+
+    await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019})
+    meta_path = isolated_cache / "who-mortality-database" / "morticd10_part5.json"
+    meta = json.loads(meta_path.read_text())
+    meta["downloaded_epoch"] = time.time() - 10 * 24 * 3600
+    meta["downloaded_at"] = downloaded = iso_time(meta["downloaded_epoch"])
+    meta_path.write_text(json.dumps(meta))
+
+    for tool, args in (
+        ("get_deaths_by_age", {"country": "KAZ", "year": 2019}),
+        ("list_mortality_causes", {"country": "KAZ", "year": 2019}),
+        ("compute_years_of_life_lost", {"country": "KAZ", "year": 2019}),
+    ):
+        source = (await call_tool(tool, args)).structured_content["source"]
+        assert source["retrieved_at"] == downloaded, tool
+        assert source["files"][0]["downloaded_at"] == downloaded, tool
+        assert f"Accessed {accessed_date(downloaded)}." in source["citation"], tool
+    assert wmd_files.requests.count("morticd10_part5.zip") == 1

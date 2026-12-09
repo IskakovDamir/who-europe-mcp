@@ -118,7 +118,7 @@ async def compute_years_of_life_lost(
 
     Example call: compute_years_of_life_lost(country="KGZ", year=2019, cause="I20-I25")
     """
-    retrieved_at = utc_now()
+    computed_at = utc_now()
     table = await _table(life_table, life_table_path, custom_life_table, custom_citation)
     infant = None
     deaths_source: dict[str, Any] | str
@@ -156,12 +156,12 @@ async def compute_years_of_life_lost(
         **({"query": query} if query else {}),
         "life_table": life_table_info,
         **result,
-        "computed_at": retrieved_at,
+        "computed_at": computed_at,
         # Kept for callers of 0.1.x; "source" carries the same deaths source and will replace it in 0.2.0.
         "deaths_source": deaths_source,
         "source": yll_source(
             deaths=deaths_source if isinstance(deaths_source, dict) else None,
             life_table=life_table_info,
-            computed_at=retrieved_at,
+            computed_at=computed_at,
         ),
     }

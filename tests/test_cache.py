@@ -25,3 +25,11 @@ def test_stamp_must_match():
 
 def test_missing_key_returns_none():
     assert _cache.get("nothing-here") is None
+
+
+def test_entry_comes_with_the_time_it_was_stored():
+    before = time.time()
+    _cache.put("k", {"a": 1})
+    value, stored_at = _cache.get_entry("k")
+    assert value == {"a": 1} and before <= stored_at <= time.time()
+    assert _cache.get_entry("nothing-here") is None

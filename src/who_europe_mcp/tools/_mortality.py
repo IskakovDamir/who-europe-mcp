@@ -7,7 +7,7 @@ from typing import Any
 
 from who_europe_mcp import _wmd, _wmd_docs
 from who_europe_mcp._http import SourceError
-from who_europe_mcp._source import external_causes_caveat, mortality_caveats, utc_now, wmd_source
+from who_europe_mcp._source import external_causes_caveat, mortality_caveats, wmd_source
 from who_europe_mcp._util import year_ranges
 from who_europe_mcp.mcp import mcp
 
@@ -100,7 +100,6 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
 
     Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
     """
-    retrieved_at = utc_now()
     sexes = _sex_codes(sex)
     (iso3, code, name), rows, metas = await load_year(country, year)
     icd_list = _wmd.choose_list(rows)
@@ -183,9 +182,7 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
         "ill_defined_share": ill_defined,
         "notes": notes,
         "source": wmd_source(
-            files=metas,
-            retrieved_at=retrieved_at,
-            caveats=[*mortality_caveats([iso3], is_mortality=True), *([lumped] if lumped else [])],
+            files=metas, caveats=[*mortality_caveats([iso3], is_mortality=True), *([lumped] if lumped else [])]
         ),
     }
 
@@ -202,7 +199,6 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
 
     Example call: list_mortality_causes(country="TJK", year=2019, prefix="I")
     """
-    retrieved_at = utc_now()
     limit = max(1, min(int(limit), 500))
     (iso3, code, name), rows, metas = await load_year(country, year)
     icd_list = _wmd.choose_list(rows)
@@ -248,5 +244,5 @@ async def list_mortality_causes(country: str, year: int, prefix: str | None = No
         "returned": min(limit, len(ranked)),
         "causes": [describe(c, d) for c, d in ranked[:limit]],
         "note": note,
-        "source": wmd_source(files=metas, retrieved_at=retrieved_at, caveats=caveats),
+        "source": wmd_source(files=metas, caveats=caveats),
     }

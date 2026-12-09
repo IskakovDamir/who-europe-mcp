@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 from who_europe_mcp import _cache
 from who_europe_mcp._http import HttpClient, NotFoundError, SourceError
+from who_europe_mcp._source import iso_time, utc_now
 
 BASE_URL = "https://dw.euro.who.int/api/v5"
 DAY = 24 * 3600
@@ -16,12 +17,18 @@ class WhoEuropeApi:
     """Thin, cached access to the endpoints the tools need.
 
     Catalogue endpoints (data sets, measure lists, countries) are cached on disk; measure data is always fetched live.
+    The client remembers when each catalogue answer left WHO, so a tool can report that time as ``retrieved_at``.
     """
 
     def __init__(self, http: HttpClient | None = None, base_url: str = BASE_URL) -> None:
         self.http = http or HttpClient()
         self.base_url = base_url.rstrip("/")
         self._version: str | None = None
+        self._retrieved: dict[str, str] = {}
+
+    def retrieved_at(self, *keys: str) -> str:
+        """When the oldest of the catalogue answers ``keys`` was fetched from WHO; now for answers not cached."""
+        return min((self._retrieved[key] for key in keys if key in self._retrieved), default=utc_now())
 
     def url(self, path: str, params: dict[str, str] | None = None) -> str:
         """Return the full URL for ``path`` and ``params`` as it is requested."""
@@ -43,10 +50,14 @@ class WhoEuropeApi:
         return self._version
 
     async def _cached(self, key: str, path: str, *, max_age: float | None = DAY, stamp: str | None = None) -> Any:
-        value = _cache.get(key, max_age=max_age, stamp=stamp)
-        if value is None:
-            value = await self.get(path)
-            _cache.put(key, value, stamp=stamp)
+        entry = _cache.get_entry(key, max_age=max_age, stamp=stamp)
+        if entry is not None:
+            value, stored_at = entry
+            self._retrieved[key] = iso_time(stored_at)
+            return value
+        value = await self.get(path)
+        self._retrieved[key] = utc_now()
+        _cache.put(key, value, stamp=stamp)
         return value
 
     async def data_sets(self) -> list[dict[str, Any]]:

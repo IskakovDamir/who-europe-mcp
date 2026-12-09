@@ -67,7 +67,6 @@ async def list_datasets() -> dict[str, Any]:
     Example call: list_datasets()
     """
     api = get_api()
-    retrieved_at = utc_now()
     data_sets = await api.data_sets()
     rows = [
         {
@@ -82,7 +81,9 @@ async def list_datasets() -> dict[str, Any]:
         "data_sets": rows,
         "count": len(rows),
         "source": who_europe_source(
-            request_url=api.url("/data_sets"), retrieved_at=retrieved_at, api_version=await api.version()
+            request_url=api.url("/data_sets"),
+            retrieved_at=api.retrieved_at("data_sets"),
+            api_version=await api.version(),
         ),
     }
 
@@ -104,17 +105,18 @@ async def search_measures(query: str, data_set: str | None = None, limit: int = 
         raise SourceError("The query is empty. Give a few words from the indicator name or a measure code.")
     limit = max(1, min(int(limit), MAX_LIMIT))
     api = get_api()
-    retrieved_at = utc_now()
     data_set_name = data_updated_on = None
     if data_set:
         ds = await api.data_set(data_set)
         measures = ds.get("measures", [])
         request_url = api.url(f"/data_sets/{data_set.upper()}")
+        retrieved_at = api.retrieved_at(f"data_set_{data_set.upper()}")
         data_set_name = ds.get("full_name")
         data_updated_on = ds.get("data_updated_on")
     else:
         measures = await api.all_measures()
         request_url = api.url("/measures")
+        retrieved_at = api.retrieved_at("measures_all")
 
     ranked, mode = rank_measures(query, measures)
     note = None
@@ -234,7 +236,6 @@ async def list_countries(group: str | None = None) -> dict[str, Any]:
     Example calls: list_countries(), list_countries(group="CARINFONET")
     """
     api = get_api()
-    retrieved_at = utc_now()
     version = await api.version()
     if group:
         groups = await api.country_groups()
@@ -251,7 +252,9 @@ async def list_countries(group: str | None = None) -> dict[str, Any]:
             "countries": members,
             "count": len(members),
             "source": who_europe_source(
-                request_url=api.url(f"/country_groups/{group.upper()}"), retrieved_at=retrieved_at, api_version=version
+                request_url=api.url(f"/country_groups/{group.upper()}"),
+                retrieved_at=api.retrieved_at(f"country_group_{group.upper()}"),
+                api_version=version,
             ),
         }
     countries = [
@@ -264,5 +267,9 @@ async def list_countries(group: str | None = None) -> dict[str, Any]:
     return {
         "countries": countries,
         "country_groups": groups,
-        "source": who_europe_source(request_url=api.url("/countries"), retrieved_at=retrieved_at, api_version=version),
+        "source": who_europe_source(
+            request_url=f"{api.url('/countries')} ; {api.url('/country_groups')}",
+            retrieved_at=api.retrieved_at("countries", "country_groups"),
+            api_version=version,
+        ),
     }
