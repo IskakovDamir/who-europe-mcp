@@ -21,12 +21,17 @@ HEADER = (
 )
 
 
-def row(country, year, icd_list, cause, sex, frmat, by_column, infant=("", "", "", ""), im_frmat="01", admin1=""):
-    """Build one raw row; ``by_column`` maps Deaths column numbers (2 to 26) to counts, Deaths1 is their sum."""
+def row(
+    country, year, icd_list, cause, sex, frmat, by_column, infant=("", "", "", ""), im_frmat="01", admin1="", total=None
+):
+    """Build one raw row; ``by_column`` maps Deaths column numbers (2 to 26) to counts, Deaths1 is their sum.
+
+    ``total`` sets Deaths1 directly for rows in age format 09, which have no columns by age.
+    """
     deaths = [""] * 26
     for n, value in by_column.items():
         deaths[n - 1] = str(value)
-    deaths[0] = str(sum(by_column.values()))
+    deaths[0] = str(sum(by_column.values()) if total is None else total)
     return [country, admin1, "", str(year), icd_list, cause, str(sex), frmat, im_frmat, *deaths, *infant]
 
 
@@ -83,6 +88,12 @@ PART5 = [
 PART2 = [
     row("4182", 2005, "101", "1000", 1, "02", {2: 3, 3: 2, 23: 5}),
     row("4182", 2005, "101", "1067", 1, "02", {23: 2}),
+    # Portugal 2004 in its special list UE1, whose all-causes code is CH00, without a breakdown by age (format 09).
+    row("4240", 2004, "UE1", "CH00", 1, "09", {}, total=70, im_frmat="09"),
+    row("4240", 2004, "UE1", "CH00", 2, "09", {}, total=50, im_frmat="09"),
+    row("4240", 2004, "UE1", "CH09", 1, "09", {}, total=30, im_frmat="09"),
+    # A country-year whose all-causes row is missing from the file (Moldova 2005 here, invented).
+    row("4260", 2005, "104", "I219", 1, "00", {18: 4}),
 ]
 # Kyrgyzstan 1995 in the ICD-9 Basic Tabulation List.
 ICD9 = [row("4184", 1995, "09B", "B00", 2, "00", {22: 8}), row("4184", 1995, "09B", "B27", 2, "00", {22: 3})]
@@ -344,3 +355,30 @@ async def test_a_category_reported_at_both_lengths_is_refused_with_both_counts(w
     whole = (await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2020, "cause": "U07"})).structured_content
     assert whole["total"] == 10
     assert {c["code"]: c["deaths"] for c in whole["cause"]["top_codes"]} == {"U071": 6, "U07": 4}
+
+
+async def test_all_causes_for_portugal_2004_come_from_code_ch00(wmd_files, call_tool):
+    """List UE1 was mapped to code 1000, which it does not have, so all causes returned 0 deaths."""
+    data = (await call_tool("get_deaths_by_age", {"country": "PRT", "year": 2004})).structured_content
+    assert data["total"] == 120 and data["all_causes_total"] == 120
+    assert data["cause"]["matched"] == "all causes (code CH00 of list UE1)"
+    assert data["age_groups"] == [] and data["age_format"]["description"] == "no breakdown by age"
+    male = (await call_tool("get_deaths_by_age", {"country": "PRT", "year": 2004, "sex": "MALE"})).structured_content
+    assert male["total"] == 70
+    chapter = (
+        await call_tool("get_deaths_by_age", {"country": "PRT", "year": 2004, "cause": "UE1:CH09"})
+    ).structured_content
+    assert chapter["total"] == 30 and chapter["share_of_all_deaths"] == 0.25
+    causes = (await call_tool("list_mortality_causes", {"country": "PRT", "year": 2004})).structured_content
+    assert causes["all_causes_code"] == "CH00"
+
+
+async def test_a_missing_all_causes_row_is_an_error_and_never_zero(wmd_files, call_tool):
+    refused = await call_tool("get_deaths_by_age", {"country": "MDA", "year": 2005})
+    assert refused.is_error
+    text = refused.content[0].text
+    assert "Republic of Moldova in 2005 has no all-causes row" in text and "code AAA of list 104" in text
+    assert "list_mortality_causes" in text
+    one = (await call_tool("get_deaths_by_age", {"country": "MDA", "year": 2005, "cause": "I21"})).structured_content
+    assert one["total"] == 4 and one["all_causes_total"] is None and one["share_of_all_deaths"] is None
+    assert any("no all-causes row" in note for note in one["notes"])

@@ -37,7 +37,9 @@ ICD10_PARTS: list[tuple[str, int | None, int | None]] = [
     ("morticd10_part6", 2021, None),
 ]
 ICD9_FILE = "morticd09"
-ALL_CAUSES = {"103": "AAA", "104": "AAA", "101": "1000", "09B": "B00", "09A": "B00", "09N": "B00", "UE1": "1000"}
+# The all-causes code of each list in WHO's documentation: Table 5 (B00 in the ICD-9 Basic Tabulation List), Table 8
+# (1000 in list 101), the note under Table 9 (AAA in the detailed lists) and Table 10 (CH00 in Portugal's list UE1).
+ALL_CAUSES = {"103": "AAA", "104": "AAA", "101": "1000", "09B": "B00", "09A": "B00", "09N": "B00", "UE1": "CH00"}
 SEXES = {"MALE": ("1",), "FEMALE": ("2",), "ALL": ("1", "2", "9")}
 
 
@@ -364,6 +366,12 @@ def choose_list(rows: list[Row]) -> str:
     return sorted(lists)[0]
 
 
+def all_cause_rows(rows: list[Row], icd_list: str) -> list[Row]:
+    """The all-causes rows of ``icd_list``; empty when the list has no such row in ``rows``."""
+    code = ALL_CAUSES.get(icd_list)
+    return [r for r in rows if r.icd_list == icd_list and r.cause == code] if code else []
+
+
 def select_cause(
     rows: list[Row],
     icd_list: str,
@@ -383,9 +391,16 @@ def select_cause(
     in_list = [r for r in rows if r.icd_list == icd_list]
     if spec.lower() in ("all", "all causes", "*"):
         code = ALL_CAUSES.get(icd_list)
-        if code is None:
-            raise SourceError(f"No all-causes code is known for cause list {icd_list}.")
-        return [r for r in in_list if r.cause == code], f"all causes (code {code} of list {icd_list})"
+        found = all_cause_rows(rows, icd_list)
+        if not found:
+            # A total of 0 here would be read as "no deaths", so the absence of the row is an error.
+            row = f"code {code} of list {icd_list}" if code else f"list {icd_list} is not one this server knows"
+            raise SourceError(
+                f"{where} has no all-causes row in the WHO Mortality Database files ({row}), so the total cannot "
+                f"be read. list_mortality_causes shows the codes that are present. Ask for one of them as "
+                f"{icd_list}:<code>."
+            )
+        return found, f"all causes (code {code} of list {icd_list})"
     if ":" in spec:
         wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
         if wanted_list != icd_list:

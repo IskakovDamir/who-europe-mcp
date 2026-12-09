@@ -94,8 +94,8 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
     selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=f"{name} in {int(year)}")
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
-    all_rows, _ = _wmd.select_cause(rows, icd_list, "all")
-    all_total = sum(r.deaths[0] or 0 for r in all_rows if r.sex in sexes)
+    all_rows = _wmd.all_cause_rows(rows, icd_list)
+    all_total = sum(r.deaths[0] or 0 for r in all_rows if r.sex in sexes) if all_rows else None
     ill_defined = None
     # Ill-defined causes: R00-R99 in detailed ICD-10, 1094 in list 101, B46 in the ICD-9 BTL, CH16 in list 09N.
     ill_defined_code = {"101": "1094", "09B": "B46", "09A": "B46", "09N": "CH16"}.get(icd_list)
@@ -114,6 +114,10 @@ async def get_deaths_by_age(country: str, year: int, cause: str = "all", sex: st
         codes[r.cause] += r.deaths[0] or 0
     age_sum = sum(g["deaths"] for g in aggregate["age_groups"])
     notes = []
+    if all_total is None:
+        notes.append(
+            "This country-year has no all-causes row in the files, so all_causes_total and the shares are not given."
+        )
     if not selected:
         notes.append("No rows matched: either no deaths were recorded for this cause or the code is not in this list.")
     if aggregate["merged"]:

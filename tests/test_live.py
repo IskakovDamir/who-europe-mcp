@@ -70,3 +70,18 @@ async def test_covid_19_coded_at_three_characters_is_refused_and_matches_hfa_mdb
         await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2021, "cause": "U07,U09,U10"})
     ).structured_content
     assert wider["total"] == hfa[("SRB", 2021)] == 27742
+
+
+async def test_all_causes_for_portugal_2004_and_2005(call_tool):
+    """Portugal reported 2004 and 2005 in the special list UE1; HFAMDB_98 holds 2004 (checked 2026-12-09)."""
+    api = (
+        await call_tool(
+            "get_measure_data", {"measure_code": "HFAMDB_98", "countries": ["PRT"], "years": "2004", "sex": ["ALL"]}
+        )
+    ).structured_content
+    raw = (await call_tool("get_deaths_by_age", {"country": "PRT", "year": 2004})).structured_content
+    assert raw["cause"]["icd_list"] == "UE1"
+    assert raw["total"] == api["rows"][0]["value"] == 102371
+    assert (await call_tool("get_deaths_by_age", {"country": "PRT", "year": 2005})).structured_content[
+        "total"
+    ] == 107839
