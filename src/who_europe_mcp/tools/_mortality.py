@@ -95,14 +95,22 @@ async def get_deaths_by_age(
       its categories (read from WHO's documentation on your machine) and refused if the list cannot isolate them.
       ICD-9 years need "all" or a code of their list: 09B for the Basic Tabulation List, 09N for the list some
       former USSR countries used, whose chapters are CH01 to CH17 (for example "09N:CH07" for circulatory diseases).
+      Portugal 2004 and 2005 need "all" or a code of the special list UE1, such as "UE1:CH09".
     - ``sex``: MALE, FEMALE or ALL (ALL includes deaths with sex not stated).
 
     Age groups follow the country's reporting format (``age_format``). ``unspecified_age`` deaths are reported
     separately, ``infant`` splits age 0 into neonatal and postneonatal deaths where the country reports it, and
     ``ill_defined_share`` (deaths coded R00-R99, or the ill-defined item of a condensed list, 1094, B46 or CH16, as a
     share of all deaths) indicates cause-of-death data quality. A cause without registered deaths returns a total
-    of 0 and no age groups. A code or range with a fourth character, such as "U07.1-U07.2", is refused where the
-    country reports that category at three characters, and the refusal names the code to ask for instead.
+    of 0 and no age groups.
+
+    A request that the files cannot answer exactly is refused, and the refusal names what to ask for instead. This
+    happens for a code or range with a fourth character, such as "U07.1-U07.2", where the country reports that
+    category at three characters; for a narrower external cause whose deaths the country reports only under Y34 or
+    Y349; and for a year the country does not have, where the error lists the years it has. Where Y34 or Y349 hold
+    most external-cause deaths, a narrower external cause that has deaths of its own is answered with WHO's
+    statement on these codes in ``source.caveats``. ``retrieved_at`` in ``source`` is the time the raw file was
+    downloaded from WHO.
 
     Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
     """

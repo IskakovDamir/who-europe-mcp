@@ -185,6 +185,11 @@ async def compute_years_of_life_lost(
     and open groups the starting age plus 2.5 years. Deaths of unspecified age are spread in proportion to the deaths
     of known age unless ``unspecified_age`` is "exclude". YLL here are undiscounted and not age-weighted.
 
+    With "who_ghe", give age "0" and ages "1-4" as separate rows and older ages in five-year groups; a group such as
+    "0-4" is refused. Deaths have to be zero or more. A refusal from get_deaths_by_age is passed on unchanged, a
+    cause without deaths in the files gets an error that says so, and so do deaths that a country reports without
+    ages. The caveats of the deaths, such as WHO's statement on Y34, are repeated in ``source.caveats``.
+
     Example call: compute_years_of_life_lost(country="KGZ", year=2019, cause="I20-I25")
     """
     computed_at = utc_now()
