@@ -8,7 +8,9 @@ An MCP server that gives AI agents two WHO mortality sources and a years-of-life
 - the raw files of the WHO Mortality Database, which hold registered deaths by cause, sex and five-year age group, the detail that years of life lost need and that the WHO/Europe API does not publish;
 - a years-of-life-lost (YLL) calculator that values those deaths with a cited reference life table.
 
-The server was built with Central Asia in mind (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan and Uzbekistan), and it works for every country in the WHO European Region. It calls WHO directly, needs no API key, and every response carries a `source` block with the data set, the request URL, the data version, the retrieval time, the citation and the conditions of use.
+The server was built with Central Asia in mind (Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan and Uzbekistan). The WHO/Europe tools cover the 53 countries of the WHO European Region. The WHO Mortality Database tools read WHO's ICD-9 and ICD-10 files for those 53 countries, the former Serbia and Montenegro, Canada and the United States, which is 1,984 country-years from 1979 to 2024 (1,887 of them for the 53 countries of the Region). A sweep on 2026-12-09 asked `get_deaths_by_age` for all causes in every one of these country-years, for both sexes together and for each sex, and all 1,984 answers matched an independent parse of the files. Coverage differs by country, from two years for Monaco (1986 and 1987) to 46 years for Hungary, Luxembourg and the Netherlands, and years that WHO holds only in its ICD-7 and ICD-8 files are outside the server.
+
+The server calls WHO directly, needs no API key, and every response carries a `source` block with the data set, the request URL, the data version, the time the data were retrieved from WHO, the citation and the conditions of use.
 
 Status: the package is on [PyPI](https://pypi.org/project/who-europe-mcp/) (first released 2026-12-08). The project is young; please report problems as GitHub issues.
 
@@ -60,8 +62,8 @@ Data Warehouse tools (WHO/Europe API, version 5):
 |---|---|---|
 | `list_datasets` | The 22 data sets with codes and update dates | `list_datasets()` |
 | `search_measures` | Indicators whose code or name matches your words; British and American spellings count as the same word | `search_measures(query="ischemic heart disease deaths", data_set="HFAMDB")` |
-| `get_measure_metadata` | Unit, WHO/Europe's notes, data sets, and the countries and years that have data | `get_measure_metadata(measure_code="HFAMDB_113")` |
-| `get_measure_data` | Values as tidy rows, with coverage per country and an explicit list of requested countries that returned nothing | `get_measure_data(measure_code="HFAMDB_98", countries=["CARINFONET"], years="2015-2019", sex=["ALL"])` |
+| `get_measure_metadata` | Unit, WHO/Europe's notes, data sets, the countries that have data, and the first and last year of the measure over all countries | `get_measure_metadata(measure_code="HFAMDB_113")` |
+| `get_measure_data` | Values as tidy rows (100 per answer by default, at most 1,000), with the number of matching rows, coverage per country and an explicit list of requested countries that returned nothing | `get_measure_data(measure_code="HFAMDB_98", countries=["CARINFONET"], years="2015-2019", sex=["ALL"])` |
 | `compare_countries` | One indicator ranked across countries for one year, falling back to the latest earlier year and saying so | `compare_countries(measure_code="HFAMDB_113", countries=["CARINFONET"], year=2019, regional_averages=["WHO_EURO"])` |
 | `list_countries` | Countries and country groups, or the members of one group | `list_countries(group="CARINFONET")` |
 
@@ -69,8 +71,8 @@ WHO Mortality Database tools (raw files):
 
 | Tool | What it returns | Example call |
 |---|---|---|
-| `get_deaths_by_age` | Registered deaths by age group for one country, year, cause and sex, with deaths of unspecified age, the neonatal and postneonatal split where reported, and the share of deaths coded to ill-defined causes (R00-R99) | `get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25")` |
-| `list_mortality_causes` | The cause codes present for one country and year, with death counts, so you can see which cause list a country uses | `list_mortality_causes(country="TJK", year=2019, prefix="I")` |
+| `get_deaths_by_age` | Registered deaths by age group for one country, year, cause and sex, with deaths of unspecified age, the neonatal and postneonatal split where reported, and the share of deaths coded to ill-defined causes (R00-R99). A cause that the files cannot give exactly is refused with the code to ask for instead | `get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25")` |
+| `list_mortality_causes` | The cause codes present for one country and year, with death counts, so you can see which cause list a country uses and which codes it reports at three or four characters | `list_mortality_causes(country="TJK", year=2019, prefix="I")` |
 
 Calculator:
 
@@ -80,9 +82,20 @@ Calculator:
 
 `CARINFONET` is the WHO/Europe group code for the Central Asian Republics Information Network, which has exactly the five Central Asian countries. A group code in `countries` expands to its members, and a group code in `regional_averages` returns WHO/Europe's average for the group.
 
+Every tool is annotated as read-only, every parameter has a description in the input schema, and `sex`, `life_table` and `unspecified_age` are enumerations there. `get_measure_data` gives a field that has the same value in every matching row (often `country_group`, `sex` or a dimension) once in `same_in_every_row` and leaves it out of the rows; when more rows match than one answer holds, `note` says how to narrow the request or read on with `offset`. `get_measure_metadata` gives the years as `lower_bound` and `upper_bound`, because the API states only these two bounds for the measure as a whole, and a single country may have fewer years.
+
 ### Two sources, one check
 
-For Kazakhstan in 2019, the WHO/Europe API (`HFAMDB_98`, both sexes) and the WHO Mortality Database raw files (`get_deaths_by_age`, all causes) both give 133,128 deaths. The live tests repeat this check.
+For Kazakhstan in 2019, the WHO/Europe API (`HFAMDB_98`, both sexes) and the WHO Mortality Database raw files (`get_deaths_by_age`, all causes) both give 133,128 deaths. The live tests repeat this check and the ones below, which were read on 2026-12-09.
+
+| Raw files (`get_deaths_by_age`) | WHO/Europe API | Deaths |
+|---|---|---|
+| Portugal 2004, all causes (list UE1) | `HFAMDB_98` | 102,371 |
+| Greece 2011 and 2012, all causes (ICD-9 file) | `HFAMDB_98` | 111,099 and 116,668 |
+| Netherlands 1996, all causes (list 10M) | `HFAMDB_98` | 137,561 |
+| Finland 2020, `U07` | `HFAMDB_862` (COVID-19) | 558 |
+| Serbia 2021, `U07,U09,U10` | `HFAMDB_862` (COVID-19) | 27,742 |
+| Turkmenistan 2013, `C00-C97` (list 101) | `HFAMDB_619` (malignant neoplasms) | 2,472 |
 
 ## Reference life tables for YLL
 
@@ -96,7 +109,7 @@ The calculator is tested against a published table: Table 1 of Martinez et al., 
 
 The `source` block of a YLL answer joins its two inputs: the deaths (the WHO Mortality Database files with their dates, or a note that you supplied the deaths) and the life table with its citation, followed by one combined citation and the caveats of both.
 
-With `who_ghe`, age 0 uses separate neonatal and postneonatal values when the country reports infant deaths by age in days, and all groups from 85 upward use the 85+ value. Open age groups that start below 85 (such as 75+) are refused, since the loss function needs finer groups there. Deaths of unspecified age are spread across age groups in proportion to deaths of known age unless you pass `unspecified_age="exclude"`.
+With `who_ghe`, age 0 uses separate neonatal and postneonatal values when the country reports infant deaths by age in days, and all groups from 85 upward use the 85+ value. Open age groups that start below 85 (such as 75+) are refused, since the loss function needs finer groups there, and a group that joins age 0 to older ages (such as 0-4) is refused with a request for `0` and `1-4` as two rows. Deaths of unspecified age are spread across age groups in proportion to deaths of known age unless you pass `unspecified_age="exclude"`. Negative deaths are refused. A cause without deaths in the files and deaths that a country reports without ages (as Portugal did for 2004 and 2005) each get an error of their own, and the answer names the time WHO's life table PDF was downloaded in `source.life_table.retrieved_at`.
 
 ## Evaluation
 
@@ -122,10 +135,15 @@ The test fixtures in `tests/fixtures/who_europe` are recorded WHO/Europe API ans
 
 ## Caveats and limits
 
-- WHO/Europe notes that mortality rates for some countries may be biased by under-registration of deaths, particularly in the central Asian republics, the Caucasus and parts of the Balkans. Responses for Central Asian countries carry this caveat.
+- WHO/Europe notes that mortality rates for some countries may be biased by under-registration of deaths, particularly in the central Asian republics, the Caucasus countries and some countries in the Balkans region. The note names regions and no countries. Responses carry this caveat for the five Central Asian republics, for Armenia, Azerbaijan and Georgia, and for the members of WHO/Europe's Western Balkans country group (Albania, Bosnia and Herzegovina, Montenegro, North Macedonia and Serbia). It travels with the mortality indicators of the WHO/Europe API, with both WHO Mortality Database tools and with the YLL answer.
 - The WHO Mortality Database holds deaths registered in national civil registration systems, with the underlying cause as coded nationally. Coverage, coding practice and age formats change between countries and years, and the responses show which cause list and age format each answer uses.
-- Some country-years report causes in a condensed list: the ICD-10 Mortality Tabulation List 1 (code 101, used for example by Turkmenistan) or the ICD-9 Basic Tabulation List (09B, used before ICD-10). For list 101, an ICD-10 range such as `I20-I25` is rebuilt from the list's categories, and refused with the nearest usable code when the list cannot isolate it (for example `I21`). ICD-9 years accept `all` or a code of their list: a 09B code such as `09B:B27`, or for the ICD-9 list that some former USSR countries reported (09N, used by Kyrgyzstan, Tajikistan and Uzbekistan in the 1990s) a code such as `09N:B27` or a chapter code from `09N:CH01` to `09N:CH17`. The names and ranges of these lists (Tables 5, 6 and 8 of WHO's documentation) are read from WHO's documentation PDF on your machine, for the same licence reason as the life tables. ICD-10 ranges may carry a fourth character, as in `U07.1-U07.2`; a code that a country reports only at three characters is counted only when the whole category lies inside the range.
-- The first call that needs a raw file downloads it from WHO (7 to 14 MB per file). Files are refreshed after 30 days.
+- A country-year reports causes in one cause list, and `list_mortality_causes` shows which. Lists 103, 104 and 10M hold ICD-10 codes; 10M, which the Netherlands used for 1996 to 1999 and Sweden for 1997 and 1998, mixes three- and four-character codes that do not overlap. List 101 is the condensed ICD-10 Mortality Tabulation List 1 (used for example by Turkmenistan), UE1 is the special list that Portugal used for 2004 and 2005, and 09B and 09N are ICD-9 lists. ICD-9 years accept `all` or a code of their list: a 09B code such as `09B:B27`, or for the ICD-9 list that some former USSR countries reported (09N, used by Kyrgyzstan, Tajikistan and Uzbekistan in the 1990s) a code such as `09N:B27` or a chapter code from `09N:CH01` to `09N:CH17`. UE1 accepts `all` or a code such as `UE1:CH09`. The ICD-9 file is read for every year, since it holds Greece up to 2013. The names and ranges of lists 101, 09B and 09N (Tables 5, 6 and 8 of WHO's documentation) are read from WHO's documentation PDF on your machine, for the same licence reason as the life tables.
+- An ICD-10 request is answered only when the rows can give it exactly. A code or range with a fourth character, such as `U07.1-U07.2`, is refused where the country reports that category at three characters, and the refusal names the code to ask for and its death count. Six countries code COVID-19 as `U07` without a fourth character in 28 country-years from 2020 to 2024 (Bosnia and Herzegovina, Finland, Ireland, North Macedonia, Serbia and Slovenia), so ask for `U07` there. The whole category is counted when a range covers it, as `U07` or `I21.0-I21.9` do.
+- For list 101, an ICD-10 range such as `I20-I25` is rebuilt from the list's categories and refused with the nearest usable code when the list cannot isolate it (for example `I21`). Entries that the list defines at four characters stay apart, so `U07.0` and `U07.1-U07.2` are two different codes of the list. `C00-C97` is computed as Neoplasms (code 1026) minus Remainder of neoplasms (code 1047), because the listed malignant sub-items leave out deaths in categories that none of them lists. For the 102 country-years in list 101 this value equals `HFAMDB_619` in 96. In the other six (Kazakhstan 2008 and 2010, Russian Federation 2015 to 2018) it is one or two deaths higher, because `HFAMDB_619` equals the sum of the sub-items there.
+- WHO's documentation states under Table 9 that, where a country gave no data on detailed external causes, the codes Y34 and Y349 stand for all deaths from external causes. Where these two codes hold more than half of the external-cause deaths of a country-year, an answer for a narrower external cause quotes WHO's sentence with the counts in `source.caveats`, also in the YLL answer, and a request whose own count would be 0 is refused. This applies to 19 country-years: Montenegro 2000 to 2004 and 2006, Azerbaijan 2007, Slovakia 2006 and 2007, and Bosnia and Herzegovina 2011 and 2016 to 2024.
+- `retrieved_at` and the access date of the citation give the time the data left WHO. For the raw files this is the download time of the file, which the server reuses for 30 days. For the WHO/Europe API it is the time a cached catalogue answer was stored (the data set list and the measure list are kept for one day, the measures of one data set, countries and country groups for up to seven days), and indicator values are always fetched at the time of the call.
+- The first call that needs a raw file downloads it from WHO (7 to 14 MB per file). When a country has no deaths for the year you ask for, the error lists the years it does have, and building that list reads every ICD-9 and ICD-10 file once (about 72 MB of downloads on an empty cache).
+- Several sessions can share one cache directory. Every file is written through a temporary file of its own and an atomic rename, and an error from the cache comes back as a message that asks to try the call again.
 - The WHO/Europe API has no keyword search, so `search_measures` searches a measure list that the server caches for a day.
 
 ## Other WHO/Europe servers
