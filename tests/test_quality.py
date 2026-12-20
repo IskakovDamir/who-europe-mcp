@@ -14,6 +14,10 @@ from who_europe_mcp._http import HttpClient
 PART3 = [
     row("4055", 2012, "101", "1000", 1, "02", {20: 1000}),
     row("4055", 2012, "101", "1094", 1, "02", {20: 200}),
+    # Latvia (invented): 2009 and 2014 in list 104, with no year between, so the G chapter drifts over five years.
+    row("4186", 2009, "104", "AAA", 1, "00", {20: 1000}),
+    row("4186", 2009, "104", "G934", 1, "00", {20: 10}),
+    row("4186", 2009, "104", "I219", 1, "00", {20: 990}),
 ]
 PART4 = [
     row("4055", 2013, "103", "AAA", 1, "01", {20: 1000}),
@@ -30,6 +34,9 @@ PART4 = [
     row("4055", 2014, "104", "I500", 1, "00", {20: 40}),
     row("4055", 2014, "104", "X599", 1, "00", {20: 5}),
     row("4055", 2014, "104", "I219", 1, "00", {20: 835}),
+    row("4186", 2014, "104", "AAA", 1, "00", {20: 1000}),
+    row("4186", 2014, "104", "G934", 1, "00", {20: 100}),
+    row("4186", 2014, "104", "I219", 1, "00", {20: 900}),
 ]
 # Estonia 1999 and 2000 in the detailed list 10M, which the amendment of 2026-12-21 to METHOD.md admits.
 PART1 = [
@@ -193,6 +200,76 @@ def test_the_thresholds_of_the_method():
         "expected: COVID-19",
         "cause list changed (104 to 103)",
     ]
+
+
+async def test_a_drift_partner_five_years_before_the_first_requested_year_is_read(quality_files, call_tool):
+    """The years five before the first requested year have to be read, or a drift that ends there is lost."""
+    data = (await call_tool("get_data_quality", {"country": "LVA", "years": "2014"})).structured_content
+    assert data["years_requested"] == ["2014"] and [y["year"] for y in data["years"]] == [2014]
+    flags = data["years"][0]["coding_shift_flags"]
+    assert [(f["chapter"], f["kind"], f["from_year"], f["change_points"]) for f in flags] == [
+        ("G00-G99", "drift", 2009, 9.0)
+    ]
+    assert data["years"][0]["previous_year_in_files"] == 2009
+
+
+def _point(year, deaths, total=100_000, chapter="G00-G99", icd_list="104"):
+    return _quality.Point(year, icd_list, chapter, deaths, total)
+
+
+def test_each_condition_of_a_drift_is_needed():
+    # 6.0 points and four standard errors, but a ratio of 1.6: no drift.
+    assert _quality.is_drift(_point(1, 10_000), _point(6, 16_000)) is False
+    # 4.9 points with a ratio of 2.2: no drift. 5.1 points with the same kind of ratio: a drift.
+    assert _quality.is_drift(_point(1, 4_000), _point(6, 8_900)) is False
+    assert _quality.is_drift(_point(1, 4_000), _point(6, 9_100)) is True
+    # 7.0 points and a ratio of 2.4 pass over 100,000 deaths and fail the noise condition over 100 deaths.
+    assert _quality.is_drift(_point(1, 5_000), _point(6, 12_000)) is True
+    assert _quality.is_drift(_point(1, 5, 100), _point(6, 12, 100)) is False
+    # A halving counts like a doubling.
+    assert _quality.is_drift(_point(1, 12_000), _point(6, 5_000)) is True
+
+
+def test_the_covid_label_is_given_only_from_2020_to_2023():
+    u = "U00-U99"
+    assert _quality.flag_labels(_point(2019, 0, chapter=u), _point(2020, 1, chapter=u)) == ["expected: COVID-19"]
+    assert _quality.flag_labels(_point(2022, 9, chapter=u), _point(2023, 1, chapter=u)) == ["expected: COVID-19"]
+    assert _quality.flag_labels(_point(2023, 9, chapter=u), _point(2024, 1, chapter=u)) == []
+    assert _quality.flag_labels(_point(2018, 0, chapter=u), _point(2019, 1, chapter=u)) == []
+    assert _quality.flag_labels(_point(2019, 0), _point(2020, 1)) == []
+
+
+def _rows(icd_list, counts, year=2014, sex="1"):
+    """Rows of one country-year with all-ages deaths only."""
+    return [_wmd.Row(year, icd_list, code, sex, "00", "01", [deaths] + [None] * 25) for code, deaths in counts.items()]
+
+
+def test_a_code_under_two_garbage_types_counts_once():
+    """I45 is printed under types 2 and 3 of Naghavi et al. (2010); it appears under both and counts once."""
+    result = _quality.garbage(_rows("104", {"AAA": 1000, "I459": 10, "I500": 20}), "104", 1000, None)
+    assert result["deaths"] == 30 and result["share"] == 0.03
+    assert result["by_type"]["2"]["deaths"] == 30 and result["by_type"]["3"]["deaths"] == 10
+
+
+def test_portugal_list_ue1_shows_r95_to_r99_apart():
+    rows = _rows("UE1", {"CH00": 1000, "CH18": 50, "UE56": 5, "UE57": 7}, year=2004)
+    result = _quality.ill_defined(rows, "UE1", 1000)
+    assert (result["deaths"], result["share"], result["codes"]) == (50, 0.05, "code CH18 of list UE1")
+    assert result["r95_r99_sudden_or_unknown"] == {"deaths": 12, "share": 0.012}
+    assert result["r54_senility"] is None and "no item for R54" in result["note"]
+
+
+def test_list_101_counts_only_items_whose_whole_range_is_garbage():
+    """An item that holds garbage codes together with others (I00-I99 holds I50) is left out of the lower bound."""
+    list1 = {
+        "1000": {"name": "Everything", "icd10": ""},
+        "1064": {"name": "Circulatory group", "icd10": "I00-I99"},
+        "1094": {"name": "Ill-defined group", "icd10": "R00-R99"},
+    }
+    rows = _rows("101", {"1000": 1000, "1064": 300, "1094": 200})
+    result = _quality.garbage(rows, "101", 1000, list1)
+    assert result["deaths"] == 200 and result["lower_bound"] is True
+    assert [item["code"] for item in result["items_counted"]] == ["1094"]
 
 
 def test_the_garbage_list_matches_its_printed_table_except_where_the_notes_say():
