@@ -11,6 +11,17 @@ from who_europe_mcp._source import iso_time, utc_now
 
 BASE_URL = "https://dw.euro.who.int/api/v5"
 DAY = 24 * 3600
+LANGUAGES = ("en", "ru")
+
+
+def lang_params(lang: str = "en") -> dict[str, str]:
+    """Query parameters for a language: English is the API's default, Russian is asked for with lang=RU."""
+    return {"lang": "RU"} if lang == "ru" else {}
+
+
+def lang_key(key: str, lang: str = "en") -> str:
+    """Cache key of a catalogue answer in a language; English keeps the keys of earlier versions."""
+    return f"{key}_RU" if lang == "ru" else key
 
 
 class WhoEuropeApi:
@@ -49,52 +60,57 @@ class WhoEuropeApi:
             self._version = str(answer.get("version")) if isinstance(answer, dict) else None
         return self._version
 
-    async def _cached(self, key: str, path: str, *, max_age: float | None = DAY, stamp: str | None = None) -> Any:
+    async def _cached(
+        self, key: str, path: str, *, max_age: float | None = DAY, stamp: str | None = None, lang: str = "en"
+    ) -> Any:
+        key = lang_key(key, lang)
         entry = _cache.get_entry(key, max_age=max_age, stamp=stamp)
         if entry is not None:
             value, stored_at = entry
             self._retrieved[key] = iso_time(stored_at)
             return value
-        value = await self.get(path)
+        value = await self.get(path, lang_params(lang) or None)
         self._retrieved[key] = utc_now()
         _cache.put(key, value, stamp=stamp)
         return value
 
-    async def data_sets(self) -> list[dict[str, Any]]:
+    async def data_sets(self, lang: str = "en") -> list[dict[str, Any]]:
         """All data sets with their update stamps."""
-        return await self._cached("data_sets", "/data_sets")
+        return await self._cached("data_sets", "/data_sets", lang=lang)
 
-    async def data_set(self, code: str) -> dict[str, Any]:
+    async def data_set(self, code: str, lang: str = "en") -> dict[str, Any]:
         """One data set with its measure list, refreshed whenever the data set's ``updated_on`` changes."""
         code = code.upper()
-        known = {d["code"]: d for d in await self.data_sets()}
+        known = {d["code"]: d for d in await self.data_sets(lang)}
         if code not in known:
             raise NotFoundError(
                 f"Data set {code!r} does not exist. Known data sets: {', '.join(sorted(known))}. "
                 "Use list_datasets to see their names."
             )
         return await self._cached(
-            f"data_set_{code}", f"/data_sets/{code}", max_age=7 * DAY, stamp=known[code].get("updated_on")
+            f"data_set_{code}", f"/data_sets/{code}", max_age=7 * DAY, stamp=known[code].get("updated_on"), lang=lang
         )
 
-    async def all_measures(self) -> list[dict[str, Any]]:
+    async def all_measures(self, lang: str = "en") -> list[dict[str, Any]]:
         """Every measure in the warehouse (about 2,700), without data set membership."""
-        return await self._cached("measures_all", "/measures")
+        return await self._cached("measures_all", "/measures", lang=lang)
 
-    async def countries(self) -> list[dict[str, Any]]:
+    async def countries(self, lang: str = "en") -> list[dict[str, Any]]:
         """All countries known to the warehouse."""
-        return await self._cached("countries", "/countries", max_age=7 * DAY)
+        return await self._cached("countries", "/countries", max_age=7 * DAY, lang=lang)
 
-    async def country_groups(self) -> list[dict[str, Any]]:
+    async def country_groups(self, lang: str = "en") -> list[dict[str, Any]]:
         """All country groups (WHO European Region, EU, CIS, CARINFONET and others)."""
-        return await self._cached("country_groups", "/country_groups", max_age=7 * DAY)
+        return await self._cached("country_groups", "/country_groups", max_age=7 * DAY, lang=lang)
 
-    async def country_group(self, code: str) -> dict[str, Any]:
+    async def country_group(self, code: str, lang: str = "en") -> dict[str, Any]:
         """One country group with its member countries."""
         code = code.upper()
-        return await self._cached(f"country_group_{code}", f"/country_groups/{code}", max_age=7 * DAY)
+        return await self._cached(f"country_group_{code}", f"/country_groups/{code}", max_age=7 * DAY, lang=lang)
 
-    async def measure(self, code: str, *, output: str, filter_: str | None = None) -> tuple[dict[str, Any], str]:
+    async def measure(
+        self, code: str, *, output: str, filter_: str | None = None, lang: str = "en"
+    ) -> tuple[dict[str, Any], str]:
         """Fetch one measure with the given ``output`` parts and optional ``filter``; return the answer and its URL."""
         code = code.strip().upper()
         unknown = NotFoundError(
@@ -106,6 +122,7 @@ class WhoEuropeApi:
         params = {"output": output}
         if filter_:
             params["filter"] = filter_
+        params |= lang_params(lang)
         path = f"/measures/{code}"
         try:
             answer = await self.get(path, params)

@@ -1,0 +1,1411 @@
+{
+ "code": "HFAMDB_113",
+ "short_name": "SDR, All causes, per 100 000",
+ "full_name": "All causes, per 100 000 population, by sex (age-standardized death rate)",
+ "updated_on": "2026-10-23T15:29:38.713",
+ "data_updated_on": "2026-10-23T15:29:38.713",
+ "metadata_updated_on": "2026-10-22T13:11:05.54",
+ "notes_updated_on": null,
+ "url": "https://dw.euro.who.int/api/v5/measures/HFAMDB_113?lang=RU",
+ "data_mask": 0,
+ "export_url": "https://dw.euro.who.int/api/v5/export/HFAMDB_113?lang=RU",
+ "notes": [
+  {
+   "note_type": "MEASURE",
+   "values": [
+    {
+     "code": "HFAMDB_113",
+     "value": "Mortality from any cause of death.<br/><br/>SDR is the age-standardized death rate calculated using the direct method and standard European population structure.<br/>CDR is the crude death rate calculated as a simple ratio: number of registered deaths/ mid-year population (per 100000). <br/><br/>Mortality rates have been calculated by the WHO Regional Office for Europe using the data on deaths by cause/age/sex and mid-year population by age/sex, annually reported to WHO by European Member States. It should be noted that Mortality rates for some countries may be biased due to the under-registration of death cases, particularly in the central Asian republics, the Caucasus countries and some countries in the Balkans region (seenotes on data availability and quality under menu item Help).          "
+    }
+   ]
+  }
+ ],
+ "classifications": [
+  {
+   "short_name": "Классификация  базы данных HFA-MDB",
+   "full_name": "Классификация показателей базы данных  HFA-MDB",
+   "values": [
+    {
+     "label": "Все причины смерти и инфекционные болезни",
+     "code": "K00",
+     "description": "",
+     "external_reference": "",
+     "external_code": "",
+     "level": 2,
+     "sort_order": 0,
+     "url": "https://dw.euro.who.int/api/v5/categories/K00?lang=RU",
+     "updated_on": "2016-08-16T15:19:42.313"
+    }
+   ],
+   "code": "K",
+   "description": "Классификация показателей используемая Европейской базе данных о смертности (HFA-MDB)",
+   "external_reference": "HFA-MDB",
+   "external_code": "HFAMDB",
+   "level": 1,
+   "sort_order": 11,
+   "url": "https://dw.euro.who.int/api/v5/categories/K?lang=RU",
+   "updated_on": "2016-08-16T15:19:42.66"
+  },
+  {
+   "short_name": "Путеводитель по базе данных \"Здоровье для всех\"",
+   "full_name": "Путеводитель по базе данных \"Здоровье для всех\"",
+   "values": [
+    {
+     "label": "Все причины смерти и инфекционные болезни",
+     "code": "L78",
+     "description": "",
+     "external_reference": "",
+     "external_code": "",
+     "level": 2,
+     "sort_order": 68,
+     "url": "https://dw.euro.who.int/api/v5/categories/L78?lang=RU",
+     "updated_on": "2025-07-18T13:59:43.423"
+    }
+   ],
+   "code": "L",
+   "description": "",
+   "external_reference": "",
+   "external_code": "",
+   "level": 1,
+   "sort_order": 12,
+   "url": "https://dw.euro.who.int/api/v5/categories/L?lang=RU",
+   "updated_on": "2026-03-02T11:52:50.493"
+  }
+ ],
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "label": "Единица",
+   "value": {
+    "code": "DTH_100K",
+    "label": "случаев смерти на 100 000"
+   },
+   "valid_values": [
+    {
+     "code": "ACCIDENTS_100K",
+     "label": "аварий на 100 000 населения",
+     "sort_order": 1
+    },
+    {
+     "code": "ADM_100K",
+     "label": "первичных госпитализаций на 100 000 населения",
+     "sort_order": 2
+    },
+    {
+     "code": "BEDS_100K",
+     "label": "спальных мест на 100 000 населения",
+     "sort_order": 3
+    },
+    {
+     "code": "BIRTHS_1000",
+     "label": "рождённых на 1000 населения",
+     "sort_order": 4
+    },
+    {
+     "code": "BIRTHS_WOMAN",
+     "label": "рождённых на женщину",
+     "sort_order": 5
+    },
+    {
+     "code": "BQ_PER_M3",
+     "label": "Бк/м3",
+     "sort_order": 6
+    },
+    {
+     "code": "CASES_100K",
+     "label": "случаев на 100 000 населения",
+     "sort_order": 7
+    },
+    {
+     "code": "CASES_100K_CHILD",
+     "label": "случаев на 100 000 детского населения",
+     "sort_order": 10
+    },
+    {
+     "code": "CONTACTS_PERS",
+     "label": "контактов на человека",
+     "sort_order": 11
+    },
+    {
+     "code": "DAYS_PEMP_PYEAR",
+     "label": "дней на работника в год",
+     "sort_order": 12
+    },
+    {
+     "code": "DISCHARGES_100K",
+     "label": "количество выписок из больницы на 100 000 человек",
+     "sort_order": 13
+    },
+    {
+     "code": "DISCHARGES_100POP",
+     "label": "количество выписок из больницы на 100 человек",
+     "sort_order": 14
+    },
+    {
+     "code": "DTH_1000",
+     "label": "случаев смерти на 1000 населения",
+     "sort_order": 15
+    },
+    {
+     "code": "DTH_1000BRTH",
+     "label": "случаев смерти на 1000 рожденных",
+     "sort_order": 16
+    },
+    {
+     "code": "DTH_1000LBRTH",
+     "label": "случаев смерти на 1000 живорожденных",
+     "sort_order": 17
+    },
+    {
+     "code": "DTH_100K",
+     "label": "случаев смерти на 100 000",
+     "sort_order": 18
+    },
+    {
+     "code": "DTH_100K_LBRTH",
+     "label": "случаев смерти на 100 000 живорожденных",
+     "sort_order": 19
+    },
+    {
+     "code": "DTH_1MIO",
+     "label": "случаев смерти на 1 000 000 населения",
+     "sort_order": 20
+    },
+    {
+     "code": "DTH_1MIO_CHILD",
+     "label": "случаев смерти на 1 000 000 детского населения",
+     "sort_order": 21
+    },
+    {
+     "code": "EQUIP_100K",
+     "label": "оборудования на 100 000 населения",
+     "sort_order": 22
+    },
+    {
+     "code": "FACIL_100K",
+     "label": "удобств на 100 000 населения",
+     "sort_order": 23
+    },
+    {
+     "code": "GRAMM_PPERS_PDAY",
+     "label": "граммов на человека в день",
+     "sort_order": 24
+    },
+    {
+     "code": "INJ_100K",
+     "label": "число пострадавших на 100 000 человек",
+     "sort_order": 25
+    },
+    {
+     "code": "INJ_100K_VEHxYEARS",
+     "label": "число пострадавших на 100 000 моторных транспортных средств",
+     "sort_order": 26
+    },
+    {
+     "code": "INJ_100KxYEARS",
+     "label": "число пострадавших на 100 000 человеко-лет",
+     "sort_order": 27
+    },
+    {
+     "code": "KCAL_PPERS",
+     "label": "килокалорий на человека в день",
+     "sort_order": 28
+    },
+    {
+     "code": "KG_PPERS_PYEAR",
+     "label": "килограмм на человека в год",
+     "sort_order": 29
+    },
+    {
+     "code": "KM2",
+     "label": "квадратных километров",
+     "sort_order": 30
+    },
+    {
+     "code": "LITRES_PCAPITA",
+     "label": "литры на душу населения",
+     "sort_order": 31
+    },
+    {
+     "code": "MICROGR",
+     "label": "мкг",
+     "sort_order": 32
+    },
+    {
+     "code": "MICROGR_PER_DL",
+     "label": "мкг/дл",
+     "sort_order": 33
+    },
+    {
+     "code": "MICROGR_PER_GRFAT",
+     "label": "мкг/г жира",
+     "sort_order": 34
+    },
+    {
+     "code": "MICROGR_PER_KG_BW_PER_DAY",
+     "label": "мкг/кг веса тела в день",
+     "sort_order": 35
+    },
+    {
+     "code": "MICROGR_PER_M3",
+     "label": "мкг/м3",
+     "sort_order": 36
+    },
+    {
+     "code": "MICROGR_PER_M3XDAYS",
+     "label": "мкг/м3*дни",
+     "sort_order": 37
+    },
+    {
+     "code": "NANOGR_PER_GRFAT",
+     "label": "нг/г жира",
+     "sort_order": 38
+    },
+    {
+     "code": "NUM_100K_LBIRTH",
+     "label": "число на 100 0000 живорожденных",
+     "sort_order": 39
+    },
+    {
+     "code": "NUM_ACCIDENTS",
+     "label": "число аварий",
+     "sort_order": 40
+    },
+    {
+     "code": "NUM_ADMISSIONS",
+     "label": "число госпитализаций",
+     "sort_order": 41
+    },
+    {
+     "code": "NUM_BEDS",
+     "label": "количество спальных мест",
+     "sort_order": 42
+    },
+    {
+     "code": "NUM_BIRTHS",
+     "label": "число рождённых",
+     "sort_order": 43
+    },
+    {
+     "code": "NUM_CASES",
+     "label": "число случаев",
+     "sort_order": 44
+    },
+    {
+     "code": "NUM_CIG_MIO_PCS",
+     "label": "миллион штук сигарет",
+     "sort_order": 45
+    },
+    {
+     "code": "NUM_CIG_PPERS",
+     "label": "количество сигарет на человека",
+     "sort_order": 46
+    },
+    {
+     "code": "NUM_CIG_PPERS_PYEAR",
+     "label": "Количество сигарет на человека в год",
+     "sort_order": 47
+    },
+    {
+     "code": "NUM_CNTR",
+     "label": "количество стран",
+     "sort_order": 48
+    },
+    {
+     "code": "NUM_DAYS",
+     "label": "количество дней",
+     "sort_order": 49
+    },
+    {
+     "code": "NUM_DISCHARGES",
+     "label": "количество выписок из больницы",
+     "sort_order": 50
+    },
+    {
+     "code": "NUM_DTH",
+     "label": "число смертей",
+     "sort_order": 51
+    },
+    {
+     "code": "NUM_EQUIP",
+     "label": "число оборудований",
+     "sort_order": 52
+    },
+    {
+     "code": "NUM_FACIL",
+     "label": "число удобств",
+     "sort_order": 53
+    },
+    {
+     "code": "NUM_FETUSES",
+     "label": "число зародышей",
+     "sort_order": 54
+    },
+    {
+     "code": "NUM_LBIRTH",
+     "label": "число живорожденных",
+     "sort_order": 55
+    },
+    {
+     "code": "NUM_OUTBREAKS",
+     "label": "число вспышек",
+     "sort_order": 56
+    },
+    {
+     "code": "NUM_PATIENTS",
+     "label": "число пациентов",
+     "sort_order": 57
+    },
+    {
+     "code": "NUM_PERS",
+     "label": "количество человек",
+     "sort_order": 58
+    },
+    {
+     "code": "NUM_PROC",
+     "label": "число процедур",
+     "sort_order": 59
+    },
+    {
+     "code": "NUM_PROFESS",
+     "label": "количество специалистов",
+     "sort_order": 60
+    },
+    {
+     "code": "NUM_RESPONSES",
+     "label": "число ответов",
+     "sort_order": 61
+    },
+    {
+     "code": "PERCENT",
+     "label": "%",
+     "sort_order": 62
+    },
+    {
+     "code": "PERS_100K",
+     "label": "человек на 100 000 населения",
+     "sort_order": 63
+    },
+    {
+     "code": "PERS_KM2",
+     "label": "человек на квадратный километр",
+     "sort_order": 64
+    },
+    {
+     "code": "PG_WHO_TEQ_PER_GFAT",
+     "label": "пг TEQ ВОЗ/г жира",
+     "sort_order": 65
+    },
+    {
+     "code": "PICOGR_PER_GRFAT",
+     "label": "пг/г жира",
+     "sort_order": 66
+    },
+    {
+     "code": "PPP_PER_CAPIT",
+     "label": "ППС$ на душу населения",
+     "sort_order": 67
+    },
+    {
+     "code": "PROC_1000LBIRTH",
+     "label": "процедур на 100 000 живорожденных",
+     "sort_order": 68
+    },
+    {
+     "code": "PROC_100K",
+     "label": "процедур на 100 000 населения",
+     "sort_order": 69
+    },
+    {
+     "code": "PROFESS_100K",
+     "label": "медицинских работников на 100 000 населения",
+     "sort_order": 70
+    },
+    {
+     "code": "SCORE",
+     "label": "баллы",
+     "sort_order": 71
+    },
+    {
+     "code": "USD_PER_CAPITA",
+     "label": "долларов США на душу населения",
+     "sort_order": 72
+    },
+    {
+     "code": "YEARS",
+     "label": "годы",
+     "sort_order": 73
+    },
+    {
+     "code": "ICD_VERSION",
+     "label": "Используемая версия",
+     "sort_order": 74
+    },
+    {
+     "code": "CASES_1K_CHILD",
+     "label": "случаев на 1000 детского населения",
+     "sort_order": 75
+    },
+    {
+     "code": "CASES_10K_CHILD",
+     "label": "случаев на 10 000 детского населения",
+     "sort_order": 76
+    },
+    {
+     "code": "PROFESS_10K",
+     "label": "Человек на 10 000 населения",
+     "sort_order": 77
+    }
+   ]
+  },
+  {
+   "code": "EXTERNID",
+   "label": "Идентификатор в исходной системе",
+   "value": {
+    "code": "E670000",
+    "label": null
+   }
+  },
+  {
+   "code": "DATA_SOURCE",
+   "label": "Источник данных",
+   "value": {
+    "code": "HFAMDB",
+    "label": "Европейская база данных о смертности (MDB)"
+   },
+   "valid_values": [
+    {
+     "code": "H2020",
+     "label": "Показатели для Здоровье-2020",
+     "sort_order": 1
+    },
+    {
+     "code": "HFA",
+     "label": "База данных \"Здоровье для всех\"",
+     "sort_order": 2
+    },
+    {
+     "code": "ENHIS",
+     "label": "Окружающая среда и здоровье",
+     "sort_order": 3
+    },
+    {
+     "code": "HBSC",
+     "label": "Поведение детей школьного возраста в отношении здоровья (HBSC)",
+     "sort_order": 4
+    },
+    {
+     "code": "EHEALTH_SURVEY",
+     "label": "Обследование в области электронного здравоохранения, 2015 г.",
+     "sort_order": 5
+    },
+    {
+     "code": "CAH",
+     "label": "Здоровье детей и подростков",
+     "sort_order": 6
+    },
+    {
+     "code": "HLTHRES",
+     "label": "Европейская база данных кадровых и технических ресурсов здравоохранения (HlthRes-DB)",
+     "sort_order": 7
+    },
+    {
+     "code": "HFAMDB",
+     "label": "Европейская база данных о смертности (MDB)",
+     "sort_order": 8
+    },
+    {
+     "code": "INFLUENZA",
+     "label": "Политика и охват вакцинацией против сезонного гриппа",
+     "sort_order": 9
+    },
+    {
+     "code": "MN_SURVEY",
+     "label": "Питание матери, физическая активность и увеличение массы тела во время беременности",
+     "sort_order": 10
+    },
+    {
+     "code": "HEPA_SURVEY",
+     "label": "Оздоровительная физическая активность",
+     "sort_order": 11
+    },
+    {
+     "code": "AMR",
+     "label": "Устойчивость к противомикробным препаратам",
+     "sort_order": 12
+    },
+    {
+     "code": "GNPR_SURVEY",
+     "label": "Глобальный обзор политики в области питания",
+     "sort_order": 13
+    },
+    {
+     "code": "CAHB_SURVEY",
+     "label": "Состояние политик в отношении здоровья детей и подростков в Европе",
+     "sort_order": 14
+    },
+    {
+     "code": "JMF",
+     "label": "Единый механизм мониторинга (ЕММ)",
+     "sort_order": 15
+    },
+    {
+     "code": "UHCFP",
+     "label": "Мониторинг финансовой защиты в европейском регионе в контексте Всеобщего охвата услугами здравоохранения",
+     "sort_order": 16
+    },
+    {
+     "code": "EPW",
+     "label": "Показатели для Европейской программы работы",
+     "sort_order": 17
+    },
+    {
+     "code": "REHAB",
+     "label": "Оценка потребности в реабилитации в Европейском регионе ВОЗ",
+     "sort_order": 18
+    },
+    {
+     "code": "HEPA",
+     "label": "физ-активность",
+     "sort_order": 19
+    },
+    {
+     "code": "DH",
+     "label": "Digital Health",
+     "sort_order": 20
+    },
+    {
+     "code": "AT",
+     "label": "Assistive Technology [RU]",
+     "sort_order": 21
+    },
+    {
+     "code": "AIRA",
+     "label": "[RU]",
+     "sort_order": 22
+    },
+    {
+     "code": "HISGOV",
+     "label": "[RU]",
+     "sort_order": 23
+    }
+   ]
+  },
+  {
+   "code": "DATA_TYPE_REPRESENTATION",
+   "label": "Представление типов данных",
+   "value": {
+    "code": "RATE",
+    "label": "Коэффициент"
+   },
+   "valid_values": [
+    {
+     "code": "CATEGORICAL",
+     "label": "По категориям",
+     "sort_order": 1
+    },
+    {
+     "code": "COUNT",
+     "label": "Подсчет",
+     "sort_order": 2
+    },
+    {
+     "code": "LOGICAL",
+     "label": "Логический",
+     "sort_order": 3
+    },
+    {
+     "code": "MONEY",
+     "label": "Деньги",
+     "sort_order": 4
+    },
+    {
+     "code": "RATE",
+     "label": "Коэффициент",
+     "sort_order": 6
+    },
+    {
+     "code": "RATIO",
+     "label": "Соотношение",
+     "sort_order": 7
+    },
+    {
+     "code": "SCORE",
+     "label": "Балл",
+     "sort_order": 8
+    },
+    {
+     "code": "STATISTIC",
+     "label": "Статистика",
+     "sort_order": 9
+    },
+    {
+     "code": "CATEGORICAL_MULTI",
+     "label": "По категориям, множественный ответ",
+     "sort_order": 10
+    }
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "data_type": "categorical_response_ref",
+   "code": "AGE_GRP_LIST",
+   "label": "Возрастная группа",
+   "values": [
+    {
+     "code": "TOTAL",
+     "label": "Все",
+     "sort_order": 129,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "country_ref",
+   "code": "COUNTRY",
+   "label": "Страна",
+   "values": [
+    {
+     "code": "AUT",
+     "iso2": "AT",
+     "iso3": "AUT",
+     "who_code": "AUT",
+     "short_name": "Австрия",
+     "full_name": "Австрия",
+     "sort_order": 1,
+     "present": true
+    },
+    {
+     "code": "AZE",
+     "iso2": "AZ",
+     "iso3": "AZE",
+     "who_code": "AZE",
+     "short_name": "Азербайджан",
+     "full_name": "Азербайджан",
+     "sort_order": 2,
+     "present": true
+    },
+    {
+     "code": "ALB",
+     "iso2": "AL",
+     "iso3": "ALB",
+     "who_code": "ALB",
+     "short_name": "Албания",
+     "full_name": "Албания",
+     "sort_order": 3,
+     "present": true
+    },
+    {
+     "code": "AND",
+     "iso2": "AD",
+     "iso3": "AND",
+     "who_code": "AND",
+     "short_name": "Андорра",
+     "full_name": "Андорра",
+     "sort_order": 4,
+     "present": false
+    },
+    {
+     "code": "ARM",
+     "iso2": "AM",
+     "iso3": "ARM",
+     "who_code": "ARM",
+     "short_name": "Армения",
+     "full_name": "Армения",
+     "sort_order": 5,
+     "present": true
+    },
+    {
+     "code": "BLR",
+     "iso2": "BY",
+     "iso3": "BLR",
+     "who_code": "BLR",
+     "short_name": "Беларусь",
+     "full_name": "Беларусь",
+     "sort_order": 6,
+     "present": true
+    },
+    {
+     "code": "BEL",
+     "iso2": "BE",
+     "iso3": "BEL",
+     "who_code": "BEL",
+     "short_name": "Бельгия",
+     "full_name": "Бельгия",
+     "sort_order": 7,
+     "present": true
+    },
+    {
+     "code": "BGR",
+     "iso2": "BG",
+     "iso3": "BGR",
+     "who_code": "BUL",
+     "short_name": "Болгария",
+     "full_name": "Болгария",
+     "sort_order": 11,
+     "present": true
+    },
+    {
+     "code": "BIH",
+     "iso2": "BA",
+     "iso3": "BIH",
+     "who_code": "BIH",
+     "short_name": "Босния и Герцеговина",
+     "full_name": "Босния и Герцеговина",
+     "sort_order": 12,
+     "present": true
+    },
+    {
+     "code": "HUN",
+     "iso2": "HU",
+     "iso3": "HUN",
+     "who_code": "HUN",
+     "short_name": "Венгрия",
+     "full_name": "Венгрия",
+     "sort_order": 13,
+     "present": true
+    },
+    {
+     "code": "DEU",
+     "iso2": "DE",
+     "iso3": "DEU",
+     "who_code": "DEU",
+     "short_name": "Германия",
+     "full_name": "Германия",
+     "sort_order": 14,
+     "present": true
+    },
+    {
+     "code": "GRC",
+     "iso2": "GR",
+     "iso3": "GRC",
+     "who_code": "GRE",
+     "short_name": "Греция",
+     "full_name": "Греция",
+     "sort_order": 16,
+     "present": true
+    },
+    {
+     "code": "GEO",
+     "iso2": "GE",
+     "iso3": "GEO",
+     "who_code": "GEO",
+     "short_name": "Грузия",
+     "full_name": "Грузия",
+     "sort_order": 17,
+     "present": true
+    },
+    {
+     "code": "DNK",
+     "iso2": "DK",
+     "iso3": "DNK",
+     "who_code": "DEN",
+     "short_name": "Дания",
+     "full_name": "Дания",
+     "sort_order": 18,
+     "present": true
+    },
+    {
+     "code": "ISR",
+     "iso2": "IL",
+     "iso3": "ISR",
+     "who_code": "ISR",
+     "short_name": "Израиль",
+     "full_name": "Израиль",
+     "sort_order": 19,
+     "present": true
+    },
+    {
+     "code": "IRL",
+     "iso2": "IE",
+     "iso3": "IRL",
+     "who_code": "IRE",
+     "short_name": "Ирландия",
+     "full_name": "Ирландия",
+     "sort_order": 20,
+     "present": true
+    },
+    {
+     "code": "ISL",
+     "iso2": "IS",
+     "iso3": "ISL",
+     "who_code": "ICE",
+     "short_name": "Исландия",
+     "full_name": "Исландия",
+     "sort_order": 21,
+     "present": true
+    },
+    {
+     "code": "ESP",
+     "iso2": "ES",
+     "iso3": "ESP",
+     "who_code": "SPA",
+     "short_name": "Испания",
+     "full_name": "Испания",
+     "sort_order": 22,
+     "present": true
+    },
+    {
+     "code": "ITA",
+     "iso2": "IT",
+     "iso3": "ITA",
+     "who_code": "ITA",
+     "short_name": "Италия",
+     "full_name": "Италия",
+     "sort_order": 23,
+     "present": true
+    },
+    {
+     "code": "KAZ",
+     "iso2": "KZ",
+     "iso3": "KAZ",
+     "who_code": "KAZ",
+     "short_name": "Казахстан",
+     "full_name": "Казахстан",
+     "sort_order": 24,
+     "present": true
+    },
+    {
+     "code": "CYP",
+     "iso2": "CY",
+     "iso3": "CYP",
+     "who_code": "CYP",
+     "short_name": "Кипр",
+     "full_name": "Кипр",
+     "sort_order": 26,
+     "present": true
+    },
+    {
+     "code": "KGZ",
+     "iso2": "KG",
+     "iso3": "KGZ",
+     "who_code": "KGZ",
+     "short_name": "Кыргызстан",
+     "full_name": "Кыргызстан",
+     "sort_order": 27,
+     "present": true
+    },
+    {
+     "code": "LVA",
+     "iso2": "LV",
+     "iso3": "LVA",
+     "who_code": "LVA",
+     "short_name": "Латвия",
+     "full_name": "Латвия",
+     "sort_order": 28,
+     "present": true
+    },
+    {
+     "code": "LTU",
+     "iso2": "LT",
+     "iso3": "LTU",
+     "who_code": "LTU",
+     "short_name": "Литва",
+     "full_name": "Литва",
+     "sort_order": 29,
+     "present": true
+    },
+    {
+     "code": "LUX",
+     "iso2": "LU",
+     "iso3": "LUX",
+     "who_code": "LUX",
+     "short_name": "Люксембург",
+     "full_name": "Люксембург",
+     "sort_order": 30,
+     "present": true
+    },
+    {
+     "code": "MLT",
+     "iso2": "MT",
+     "iso3": "MLT",
+     "who_code": "MAT",
+     "short_name": "Мальта",
+     "full_name": "Мальта",
+     "sort_order": 31,
+     "present": true
+    },
+    {
+     "code": "MCO",
+     "iso2": "MC",
+     "iso3": "MCO",
+     "who_code": "MON",
+     "short_name": "Монако",
+     "full_name": "Монако",
+     "sort_order": 32,
+     "present": false
+    },
+    {
+     "code": "NLD",
+     "iso2": "NL",
+     "iso3": "NLD",
+     "who_code": "NET",
+     "short_name": "Нидерланды",
+     "full_name": "Нидерланды",
+     "sort_order": 33,
+     "present": true
+    },
+    {
+     "code": "NOR",
+     "iso2": "NO",
+     "iso3": "NOR",
+     "who_code": "NOR",
+     "short_name": "Норвегия",
+     "full_name": "Норвегия",
+     "sort_order": 34,
+     "present": true
+    },
+    {
+     "code": "POL",
+     "iso2": "PL",
+     "iso3": "POL",
+     "who_code": "POL",
+     "short_name": "Польша",
+     "full_name": "Польша",
+     "sort_order": 35,
+     "present": true
+    },
+    {
+     "code": "PRT",
+     "iso2": "PT",
+     "iso3": "PRT",
+     "who_code": "POR",
+     "short_name": "Португалия",
+     "full_name": "Португалия",
+     "sort_order": 36,
+     "present": true
+    },
+    {
+     "code": "MDA",
+     "iso2": "MD",
+     "iso3": "MDA",
+     "who_code": "MDA",
+     "short_name": "Республика Молдова",
+     "full_name": "Республика Молдова",
+     "sort_order": 37,
+     "present": true
+    },
+    {
+     "code": "RUS",
+     "iso2": "RU",
+     "iso3": "RUS",
+     "who_code": "RUS",
+     "short_name": "Российская Федерация",
+     "full_name": "Российская Федерация",
+     "sort_order": 38,
+     "present": true
+    },
+    {
+     "code": "ROU",
+     "iso2": "RO",
+     "iso3": "ROU",
+     "who_code": "ROM",
+     "short_name": "Румыния",
+     "full_name": "Румыния",
+     "sort_order": 39,
+     "present": true
+    },
+    {
+     "code": "SMR",
+     "iso2": "SM",
+     "iso3": "SMR",
+     "who_code": "SMR",
+     "short_name": "Сан-Марино",
+     "full_name": "Сан-Марино",
+     "sort_order": 40,
+     "present": true
+    },
+    {
+     "code": "MKD",
+     "iso2": "MK",
+     "iso3": "MKD",
+     "who_code": "MKD",
+     "short_name": "Северная Македония",
+     "full_name": "Северная Македония",
+     "sort_order": 41,
+     "present": true
+    },
+    {
+     "code": "SRB",
+     "iso2": "RS",
+     "iso3": "SRB",
+     "who_code": "SRB",
+     "short_name": "Сербия",
+     "full_name": "Сербия",
+     "sort_order": 42,
+     "present": true
+    },
+    {
+     "code": "SVK",
+     "iso2": "SK",
+     "iso3": "SVK",
+     "who_code": "SVK",
+     "short_name": "Словакия",
+     "full_name": "Словакия",
+     "sort_order": 46,
+     "present": true
+    },
+    {
+     "code": "SVN",
+     "iso2": "SI",
+     "iso3": "SVN",
+     "who_code": "SVN",
+     "short_name": "Словения",
+     "full_name": "Словения",
+     "sort_order": 47,
+     "present": true
+    },
+    {
+     "code": "GBR",
+     "iso2": "GB",
+     "iso3": "GBR",
+     "who_code": "UNK",
+     "short_name": "Соединенное Королевство",
+     "full_name": "Соединенное Королевство",
+     "sort_order": 48,
+     "present": true
+    },
+    {
+     "code": "TJK",
+     "iso2": "TJ",
+     "iso3": "TJK",
+     "who_code": "TJK",
+     "short_name": "Таджикистан",
+     "full_name": "Таджикистан",
+     "sort_order": 53,
+     "present": true
+    },
+    {
+     "code": "TKM",
+     "iso2": "TM",
+     "iso3": "TKM",
+     "who_code": "TKM",
+     "short_name": "Туркменистан",
+     "full_name": "Туркменистан",
+     "sort_order": 54,
+     "present": true
+    },
+    {
+     "code": "TUR",
+     "iso2": "TR",
+     "iso3": "TUR",
+     "who_code": "TUR",
+     "short_name": "Турция",
+     "full_name": "Турция",
+     "sort_order": 55,
+     "present": true
+    },
+    {
+     "code": "UZB",
+     "iso2": "UZ",
+     "iso3": "UZB",
+     "who_code": "UZB",
+     "short_name": "Узбекистан",
+     "full_name": "Узбекистан",
+     "sort_order": 56,
+     "present": true
+    },
+    {
+     "code": "UKR",
+     "iso2": "UA",
+     "iso3": "UKR",
+     "who_code": "UKR",
+     "short_name": "Украина",
+     "full_name": "Украина",
+     "sort_order": 57,
+     "present": true
+    },
+    {
+     "code": "FIN",
+     "iso2": "FI",
+     "iso3": "FIN",
+     "who_code": "FIN",
+     "short_name": "Финляндия",
+     "full_name": "Финляндия",
+     "sort_order": 58,
+     "present": true
+    },
+    {
+     "code": "FRA",
+     "iso2": "FR",
+     "iso3": "FRA",
+     "who_code": "FRA",
+     "short_name": "Франция",
+     "full_name": "Франция",
+     "sort_order": 59,
+     "present": true
+    },
+    {
+     "code": "HRV",
+     "iso2": "HR",
+     "iso3": "HRV",
+     "who_code": "CRO",
+     "short_name": "Хорватия",
+     "full_name": "Хорватия",
+     "sort_order": 60,
+     "present": true
+    },
+    {
+     "code": "MNE",
+     "iso2": "ME",
+     "iso3": "MNE",
+     "who_code": "MNE",
+     "short_name": "Черногория",
+     "full_name": "Черногория",
+     "sort_order": 61,
+     "present": true
+    },
+    {
+     "code": "CZE",
+     "iso2": "CZ",
+     "iso3": "CZE",
+     "who_code": "CZH",
+     "short_name": "Чехия",
+     "full_name": "Чешская Республика",
+     "sort_order": 62,
+     "present": true
+    },
+    {
+     "code": "CHE",
+     "iso2": "CH",
+     "iso3": "CHE",
+     "who_code": "SWI",
+     "short_name": "Швейцария",
+     "full_name": "Швейцария",
+     "sort_order": 63,
+     "present": true
+    },
+    {
+     "code": "SWE",
+     "iso2": "SE",
+     "iso3": "SWE",
+     "who_code": "SWE",
+     "short_name": "Швеция",
+     "full_name": "Швеция",
+     "sort_order": 64,
+     "present": true
+    },
+    {
+     "code": "EST",
+     "iso2": "EE",
+     "iso3": "EST",
+     "who_code": "EST",
+     "short_name": "Эстония",
+     "full_name": "Эстония",
+     "sort_order": 65,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "country_group_ref",
+   "code": "COUNTRY_GRP",
+   "label": "Наднациональная группа стран",
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "short_name": "Европейский регион ВОЗ",
+     "full_name": "Европейский регион ВОЗ",
+     "sort_order": 1,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_MEMBERS",
+     "short_name": "Европейский союз (ЕС)",
+     "full_name": "Европейский союз (ЕС)",
+     "sort_order": 2,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_BEFORE_MAY2004",
+     "short_name": "Члены ЕС до мая 2004 г. (EU15)",
+     "full_name": "Члены ЕС до мая 2004 г. (EU15)",
+     "sort_order": 3,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_AFTER_MAY2004",
+     "short_name": "Члены ЕС после мая 2004 г. (EU13)",
+     "full_name": "Члены ЕС после мая 2004 г. (EU13)",
+     "sort_order": 4,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EU_BEFORE_FEB2020",
+     "short_name": "Члены ЕС до февраля 2020 г.",
+     "full_name": "Члены ЕС до февраля 2020 г.",
+     "sort_order": 5,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "CIS",
+     "short_name": "Содружество Независимых Государств",
+     "full_name": "Содружество Независимых Государств",
+     "sort_order": 6,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "CARINFONET",
+     "short_name": "Члены Информационной сети Центральноазиатских республик (CARINFONET)",
+     "full_name": "Члены Информационной сети Центральноазиатских республик (CARINFONET)",
+     "sort_order": 7,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "SEEHN",
+     "short_name": "Члены Сети здравоохранения Юго-Восточной Европы (SEEHN)",
+     "full_name": "Члены Сети здравоохранения Юго-Восточной Европы (SEEHN)",
+     "sort_order": 8,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "NORDIC",
+     "short_name": "Страны Северной Европы",
+     "full_name": "Страны Северной Европы",
+     "sort_order": 9,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "SMALL",
+     "short_name": "Малые страны",
+     "full_name": "Малые страны",
+     "sort_order": 10,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "WESTERN_BALKANS",
+     "short_name": "Западные Балканы",
+     "full_name": "Западные Балканы",
+     "sort_order": 13,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "EASTERN_PARTNERSHIP",
+     "short_name": "Восточное партнёрство",
+     "full_name": "Восточное партнёрство",
+     "sort_order": 14,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "CENTRAL_ASIA",
+     "short_name": "Центральная Азия",
+     "full_name": "Центральная Азия(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+     "sort_order": 15,
+     "present": true,
+     "type": "custom"
+    },
+    {
+     "code": "WESTERN_ASIA",
+     "short_name": "Западная Азия",
+     "full_name": "Западная Азия(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+     "sort_order": 16,
+     "present": true,
+     "type": "custom"
+    },
+    {
+     "code": "EASTERN_EUROPE",
+     "short_name": "Восточная Европа",
+     "full_name": "Восточная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+     "sort_order": 17,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "NORTHERN_EUROPE",
+     "short_name": "Северная Европа",
+     "full_name": "Северная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+     "sort_order": 18,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "SOUTHERN_EUROPE",
+     "short_name": "Южная Европа",
+     "full_name": "Южная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+     "sort_order": 19,
+     "present": true,
+     "type": "european"
+    },
+    {
+     "code": "WESTERN_EUROPE",
+     "short_name": "Западная Европа",
+     "full_name": "Западная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+     "sort_order": 20,
+     "present": true,
+     "type": "european"
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "categorical_response_ref",
+   "code": "SEX",
+   "label": "Пол",
+   "values": [
+    {
+     "code": "FEMALE",
+     "label": "Женский",
+     "sort_order": 83,
+     "present": true
+    },
+    {
+     "code": "MALE",
+     "label": "Мужской",
+     "sort_order": 84,
+     "present": true
+    },
+    {
+     "code": "ALL",
+     "label": "Все",
+     "sort_order": 85,
+     "present": true
+    }
+   ],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "categorical_response_ref",
+   "code": "SUBNATIONAL_MDB",
+   "label": "Субнациональные коды стран для HFA-MDB",
+   "values": [],
+   "is_obsolete": false
+  },
+  {
+   "data_type": "integer",
+   "code": "YEAR",
+   "label": "Год измерения",
+   "lower_bound": 1968,
+   "is_obsolete": false,
+   "upper_bound": 2024
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "short_name": "Европейская база данных о смертности",
+   "full_name": "Европейская база данных о смертности (MDB)",
+   "contact": "",
+   "updated_on": "2026-10-23T15:53:30.977",
+   "data_updated_on": "2026-10-23T15:53:30.977",
+   "metadata_updated_on": "2026-10-22T13:27:03.153",
+   "notes_updated_on": null,
+   "url": "https://dw.euro.who.int/api/v5/data_sets/HFAMDB?lang=RU",
+   "export_url": "https://dw.euro.who.int/api/v5/export_data_set/HFAMDB?lang=RU"
+  }
+ ]
+}

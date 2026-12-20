@@ -1,0 +1,142 @@
+[
+ {
+  "code": "WHO_EURO",
+  "short_name": "Европейский регион ВОЗ",
+  "full_name": "Европейский регион ВОЗ",
+  "sort_order": 1,
+  "type": "european"
+ },
+ {
+  "code": "EU_MEMBERS",
+  "short_name": "Европейский союз (ЕС)",
+  "full_name": "Европейский союз (ЕС)",
+  "sort_order": 2,
+  "type": "european"
+ },
+ {
+  "code": "EU_BEFORE_MAY2004",
+  "short_name": "Члены ЕС до мая 2004 г. (EU15)",
+  "full_name": "Члены ЕС до мая 2004 г. (EU15)",
+  "sort_order": 3,
+  "type": "european"
+ },
+ {
+  "code": "EU_AFTER_MAY2004",
+  "short_name": "Члены ЕС после мая 2004 г. (EU13)",
+  "full_name": "Члены ЕС после мая 2004 г. (EU13)",
+  "sort_order": 4,
+  "type": "european"
+ },
+ {
+  "code": "EU_BEFORE_FEB2020",
+  "short_name": "Члены ЕС до февраля 2020 г.",
+  "full_name": "Члены ЕС до февраля 2020 г.",
+  "sort_order": 5,
+  "type": "european"
+ },
+ {
+  "code": "CIS",
+  "short_name": "Содружество Независимых Государств",
+  "full_name": "Содружество Независимых Государств",
+  "sort_order": 6,
+  "type": "european"
+ },
+ {
+  "code": "CARINFONET",
+  "short_name": "Члены Информационной сети Центральноазиатских республик (CARINFONET)",
+  "full_name": "Члены Информационной сети Центральноазиатских республик (CARINFONET)",
+  "sort_order": 7,
+  "type": "european"
+ },
+ {
+  "code": "SEEHN",
+  "short_name": "Члены Сети здравоохранения Юго-Восточной Европы (SEEHN)",
+  "full_name": "Члены Сети здравоохранения Юго-Восточной Европы (SEEHN)",
+  "sort_order": 8,
+  "type": "european"
+ },
+ {
+  "code": "NORDIC",
+  "short_name": "Страны Северной Европы",
+  "full_name": "Страны Северной Европы",
+  "sort_order": 9,
+  "type": "european"
+ },
+ {
+  "code": "SMALL",
+  "short_name": "Малые страны",
+  "full_name": "Малые страны",
+  "sort_order": 10,
+  "type": "european"
+ },
+ {
+  "code": "HBSC_MEMBER",
+  "short_name": "Страны HBSC",
+  "full_name": "Страны HBSC",
+  "sort_order": 11,
+  "type": "custom"
+ },
+ {
+  "code": "EURO_SURVEIL",
+  "short_name": "Страны, в которых ЕРБ ВОЗ осуществляет эпиднадзор",
+  "full_name": "Страны, в которых ЕРБ ВОЗ осуществляет эпиднадзор",
+  "sort_order": 12,
+  "type": "custom"
+ },
+ {
+  "code": "WESTERN_BALKANS",
+  "short_name": "Западные Балканы",
+  "full_name": "Западные Балканы",
+  "sort_order": 13,
+  "type": "european"
+ },
+ {
+  "code": "EASTERN_PARTNERSHIP",
+  "short_name": "Восточное партнёрство",
+  "full_name": "Восточное партнёрство",
+  "sort_order": 14,
+  "type": "european"
+ },
+ {
+  "code": "CENTRAL_ASIA",
+  "short_name": "Центральная Азия",
+  "full_name": "Центральная Азия(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+  "sort_order": 15,
+  "type": "custom"
+ },
+ {
+  "code": "WESTERN_ASIA",
+  "short_name": "Западная Азия",
+  "full_name": "Западная Азия(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+  "sort_order": 16,
+  "type": "custom"
+ },
+ {
+  "code": "EASTERN_EUROPE",
+  "short_name": "Восточная Европа",
+  "full_name": "Восточная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+  "sort_order": 17,
+  "type": "european"
+ },
+ {
+  "code": "NORTHERN_EUROPE",
+  "short_name": "Северная Европа",
+  "full_name": "Северная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+  "sort_order": 18,
+  "type": "european"
+ },
+ {
+  "code": "SOUTHERN_EUROPE",
+  "short_name": "Южная Европа",
+  "full_name": "Южная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+  "sort_order": 19,
+  "type": "european"
+ },
+ {
+  "code": "WESTERN_EUROPE",
+  "short_name": "Западная Европа",
+  "full_name": "Западная Европа(Страны ЕРБ ВОЗ из субрегиона ООН М49)",
+  "sort_order": 20,
+  "type": "european"
+ }
+]

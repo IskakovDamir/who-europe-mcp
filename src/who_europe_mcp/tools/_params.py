@@ -13,6 +13,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 SEX_VALUES = ("MALE", "FEMALE", "ALL")
+LANGUAGE_VALUES = ("en", "ru")
 LIFE_TABLES = ("who_ghe", "gbd", "custom")
 UNSPECIFIED_AGE = ("redistribute", "exclude")
 
@@ -28,14 +29,22 @@ def _enum(values: tuple[str, ...]) -> dict[str, Any]:
     return {"enum": list(values)}
 
 
+Language = Annotated[
+    str,
+    Field(
+        description='Language of names and notes: "en" (default) or "ru", which the WHO/Europe API serves for most '
+        "data sets. HFA-MDB measure names and notes have no Russian version and stay in English.",
+        json_schema_extra=_enum(LANGUAGE_VALUES),
+    ),
+]
 MeasureCode = Annotated[
     str, Field(description="Measure code such as HFAMDB_98 or HFA_43. search_measures finds the code of an indicator.")
 ]
 Countries = Annotated[
     list[str] | None,
     Field(
-        description="Country codes such as KAZ or UZB, or group codes such as CARINFONET, which expand to their "
-        "member countries. list_countries shows the codes."
+        description="Country codes such as KAZ or UZB, country names in English, Russian or Kazakh (Казахстан), or "
+        "group codes such as CARINFONET, which expand to their member countries. list_countries shows the codes."
     ),
 ]
 RegionalAverages = Annotated[
@@ -61,8 +70,9 @@ SexItem = Annotated[str, Field(json_schema_extra=_enum(SEX_VALUES))]
 WmdCountry = Annotated[
     str,
     Field(
-        description="ISO3 code of a country, for example KAZ, KGZ, TJK, TKM or UZB. The WHO Mortality Database "
-        "files are read for the 53 countries of the WHO European Region, Canada and the United States."
+        description="ISO3 code of a country, for example KAZ, KGZ, TJK, TKM or UZB, or its name in English, Russian "
+        "or Kazakh (Казахстан, Кыргызстан, Киргизия, Қазақстан). The WHO Mortality Database files are read for the 53 "
+        "countries of the WHO European Region, Canada and the United States."
     ),
 ]
 WmdYear = Annotated[int, Field(description="Calendar year of death, for example 2019.")]
@@ -74,3 +84,13 @@ Cause = Annotated[
         '"UE1:CH09". list_mortality_causes shows the list and the codes of a country-year.'
     ),
 ]
+
+
+def check_language(language: str | None) -> str:
+    """The language code in lower case, or a plain sentence that names the accepted values."""
+    from who_europe_mcp._http import SourceError
+
+    value = (language or "en").strip().lower()
+    if value not in LANGUAGE_VALUES:
+        raise SourceError(f"Unknown language {language!r}. Use en or ru.")
+    return value
