@@ -217,3 +217,17 @@ async def test_an_unknown_measure_code_with_a_filter(call_tool):
     result = await call_tool("get_measure_data", {"measure_code": "HFAMDB_XYZ", "countries": ["KAZ"]})
     assert result.is_error
     assert "Measure 'HFAMDB_XYZ' was not found" in result.content[0].text
+
+
+async def test_the_known_limits_of_0_1_4_are_closed(call_tool):
+    """Values read from WHO's files on 2026-12-21 with who-europe-mcp 0.1.5."""
+    tkm = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 1999, "cause": "C50"})
+    assert tkm.is_error and "1026 (Neoplasms) holds 704 deaths (all sexes together)" in tkm.content[0].text
+    gbr = (
+        await call_tool("get_deaths_by_age", {"country": "GBR", "year": 2023, "cause": "I21.9", "sex": "FEMALE"})
+    ).structured_content
+    assert gbr["total"] == 7946
+    svk = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2007, "cause": "Y10-Y34"})
+    assert svk.is_error and "includes Y34" in svk.content[0].text
+    prefixed = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "103:U071"})
+    assert prefixed.is_error and "Ask for U07" in prefixed.content[0].text
