@@ -8,7 +8,7 @@ import hashlib
 import json
 import os
 import re
-import tempfile
+import secrets
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -40,11 +40,14 @@ def write_atomic(path: Path, data: bytes | str) -> None:
 
     Several sessions can share one cache directory. With a temporary name of its own, no writer can take or
     truncate the file of another, and a reader sees either the old file or the complete new one.
+
+    The file gets the permissions of any other new file of this user (0666 minus the umask). ``tempfile.mkstemp``
+    would give 0600, which locks other accounts out of a cache directory that they share.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(8)}.tmp")
     try:
-        with os.fdopen(handle, "wb") as file:
+        with open(temporary, "xb") as file:
             file.write(data.encode("utf-8") if isinstance(data, str) else data)
         os.replace(temporary, path)
     except BaseException:
