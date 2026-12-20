@@ -27,7 +27,8 @@ _CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 _WORD = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
 # Endings of Russian nouns and adjectives, longest first, so that "болезни" and "болезнь" share the stem "болезн".
 _ENDINGS = sorted(
-    "а я ы и у ю е о ь й ой ей ом ем ов ев ах ях ям ям ями ами ого его ому ему ая яя ое ее ые ие ых их ым им ую юю".split(),
+    "а я ы и у ю е о ь й ой ей ом ем ов ев ам ям ах ях ями ами ого его ому ему ая яя ое ее ые ие ых их ым им ыми ими "
+    "ую юю".split(),
     key=len,
     reverse=True,
 )
@@ -67,6 +68,28 @@ def word_matches(query_word: str, text_word: str) -> bool:
         return True
     root = stem(query_word)
     return len(root) >= 3 and text_word.startswith(root)
+
+
+@cache
+def _roots(word: str) -> frozenset[str]:
+    """Every way to read ``word`` as a root of at least three letters plus one ending (or none)."""
+    roots = {word} if len(word) >= 3 else set()
+    roots.update(word[: -len(e)] for e in _ENDINGS if word.endswith(e) and len(word) - len(e) >= 3)
+    return frozenset(roots)
+
+
+def same_word(query_word: str, name_word: str) -> bool:
+    """Whether two normalised words are one word up to a Russian inflection ending.
+
+    Both have to be a common root plus an ending of a Russian noun or adjective, or the root alone: "инсульта" is
+    "инсульт", "болезни" is "болезнь" and "рака" is "рак". A word that only starts like another one is a different
+    word, so "ракета" is not "рак". Words without Cyrillic letters have to be equal.
+    """
+    if query_word == name_word:
+        return True
+    if not (has_cyrillic(query_word) and has_cyrillic(name_word)):
+        return False
+    return bool(_roots(query_word) & _roots(name_word))
 
 
 @cache
@@ -151,23 +174,26 @@ def cause_source() -> dict[str, str]:
 def find_cause(query: str) -> dict[str, Any] | None:
     """The Russian cause name in ``query`` with its English search words, or None.
 
-    The most specific name wins ("рак легкого" over "рак"). Two different names of the same length are refused
-    with both, so that the server never picks one of two candidates.
+    A name is found where its words stand in the query in the same order, next to each other, each word equal to
+    the name's word up to an inflection ending (:func:`same_word`). The most specific name wins ("рак легкого" over
+    "рак"). Two different names of the same length are refused with both, so that the server never picks one of two
+    candidates.
     """
     query_words = normalise(query).split()
     if not query_words or not has_cyrillic(query):
         return None
-    hits: list[tuple[int, str, str]] = []
+    hits: list[tuple[int, int, str, str]] = []
     for entry in _data(CAUSES_FILE)["causes"]:
         for name in entry["ru"]:
             words = normalise(name).split()
-            if all(any(word_matches(w, q) or word_matches(q, w) for q in query_words) for w in words):
-                hits.append((len(words), name, entry["search"]))
+            for start in range(len(query_words) - len(words) + 1):
+                if all(same_word(query_words[start + i], word) for i, word in enumerate(words)):
+                    hits.append((start, start + len(words), name, entry["search"]))
     if not hits:
         return None
-    longest = max(length for length, _, _ in hits)
+    longest = max(end - start for start, end, _, _ in hits)
     # Shorter names inside a longer one ("рак" inside "рак печени") give way to it; equal lengths are rivals.
-    best = {search: name for length, name, search in hits if length == longest}
+    best = {search: name for start, end, name, search in hits if end - start == longest}
     if len(best) > 1:
         listed = "; ".join(f"{name!r} ({search})" for search, name in sorted(best.items()))
         raise SourceError(

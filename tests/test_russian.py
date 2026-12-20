@@ -94,6 +94,21 @@ async def test_a_russian_cause_name_finds_hfa_mdb_in_english(who_api, call_tool)
     assert wrong.is_error and "Unknown language 'de'. Use en or ru." in wrong.content[0].text
 
 
+async def test_a_word_that_only_starts_like_a_cause_name_finds_no_cause(who_api, call_tool):
+    """'падение рождаемости' (falling birth rates) put Accidental falls first, and 'ракета' resolved to 'рак'."""
+    data = (await call_tool("search_measures", {"query": "падение рождаемости", "language": "ru"})).structured_content
+    assert data["match_mode"] != "cause_name" and "query_resolved" not in data
+    assert not any("falls" in str(m["full_name"]).lower() for m in data["matches"])
+    assert _names.find_cause("ракета") is None
+    assert _names.find_cause("падение смертности") is None
+    # Inflected forms of a name are still found, and so are falls in a phrase that names them.
+    assert _names.find_cause("рака легких")["searched_as"] == "malignant neoplasm trachea bronchus lung"
+    assert _names.find_cause("смерти от утопления")["searched_as"] == "accidental drowning"
+    assert _names.find_cause("смертность от падений")["searched_as"] == "accidental falls"
+    assert _names.find_cause("падение смертности от инсульта")["searched_as"] == "cerebrovascular diseases"
+    assert _names.same_word("инсульта", "инсульт") and not _names.same_word("ракета", "рак")
+
+
 def test_cause_names_prefer_the_most_specific_one():
     assert _names.find_cause("рак легкого у мужчин")["searched_as"] == "malignant neoplasm trachea bronchus lung"
     assert _names.find_cause("онкологические заболевания")["searched_as"] == "malignant neoplasms"

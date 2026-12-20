@@ -1,5 +1,5 @@
 {
- "_about": "Common Russian names of causes of death, each with the English words that find the matching measures of the WHO/Europe European mortality database (HFA-MDB), whose measure names have no Russian version in the API. search_measures uses them for queries in Russian.",
+ "_about": "Common Russian names of causes of death, each with the English words that find the matching measures of the WHO/Europe European mortality database (HFA-MDB), whose measure names have no Russian version in the API. search_measures uses them for queries in Russian. A name is found when its words stand in the query in the same order, each up to a Russian inflection ending. Falls are listed only in phrases (смертность от падений, случайные падения), because the single word 'падение' also means a decline, as in 'падение рождаемости'.",
  "source": "Compiled for who-europe-mcp on 2026-12-21 from common Russian terms for the cause groups of HFA-MDB. Every English search term was checked on that day to find at least one HFA-MDB measure by its English name in the WHO/Europe Data Warehouse (data set HFAMDB); the live tests repeat the check.",
  "licence": "MIT, as the rest of who-europe-mcp. The file holds no WHO text.",
  "causes": [
@@ -267,7 +267,10 @@
   },
   {
    "ru": [
-    "падения"
+    "случайные падения",
+    "смертность от падений",
+    "смерть от падения",
+    "падение с высоты"
    ],
    "search": "accidental falls"
   },
