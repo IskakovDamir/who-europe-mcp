@@ -14,7 +14,7 @@ The server was built with Central Asia in mind (Kazakhstan, Kyrgyzstan, Tajikist
 
 The server calls WHO directly, needs no API key, and every response carries a `source` block with the data set, the request URL, the data version, the time the data were retrieved from WHO, the citation and the conditions of use.
 
-Status: the package is on [PyPI](https://pypi.org/project/who-europe-mcp/) (first released 2026-12-08). The project is young; please report problems as GitHub issues.
+Status: the package is on [PyPI](https://pypi.org/project/who-europe-mcp/) (first released 2026-12-08). The project is young; please report problems as GitHub issues. Issues are read within a week.
 
 ## Install
 
@@ -164,6 +164,10 @@ uvx ruff check . && uvx ruff format --check .
 ```
 
 `scripts/record_fixtures.py` re-records the WHO/Europe API answers used by the offline tests. Downloads and parsed extracts are cached under the user cache directory from `platformdirs` (on macOS `~/Library/Caches/who-europe-mcp`); set `WHO_EUROPE_MCP_CACHE_DIR` to use another folder.
+
+## How AI was used
+
+This project was built with Claude Code, an AI coding agent made by Anthropic. Claude Code wrote most of the code and of the documentation. Damir Iskakov set the question, chose the sources, made the main design decisions, approved every release and is responsible for the content. Separate Claude agents that had not seen the reasoning behind the work reviewed it, and the changelog records what they found. No human expert has reviewed this work yet.
 
 ## Licence
 
