@@ -40,13 +40,11 @@ Language = Annotated[
 MeasureCode = Annotated[
     str, Field(description="Measure code such as HFAMDB_98 or HFA_43. search_measures finds the code of an indicator.")
 ]
-Countries = Annotated[
-    list[str] | None,
-    Field(
-        description="Country codes such as KAZ or UZB, country names in English, Russian or Kazakh (Казахстан), or "
-        "group codes such as CARINFONET, which expand to their member countries. list_countries shows the codes."
-    ),
-]
+COUNTRIES_DESCRIPTION = (
+    "Country codes such as KAZ or UZB, country names in English, Russian or Kazakh (Казахстан), or group codes such "
+    "as CARINFONET, which expand to their member countries. list_countries shows the codes."
+)
+Countries = Annotated[list[str] | None, Field(description=COUNTRIES_DESCRIPTION)]
 RegionalAverages = Annotated[
     list[str] | None,
     Field(description='Group codes whose WHO/Europe average is wanted, for example ["WHO_EURO"].'),
@@ -67,14 +65,12 @@ Sex = Annotated[
     ),
 ]
 SexItem = Annotated[str, Field(json_schema_extra=_enum(SEX_VALUES))]
-WmdCountry = Annotated[
-    str,
-    Field(
-        description="ISO3 code of a country, for example KAZ, KGZ, TJK, TKM or UZB, or its name in English, Russian "
-        "or Kazakh (Казахстан, Кыргызстан, Киргизия, Қазақстан). The WHO Mortality Database files are read for the 53 "
-        "countries of the WHO European Region, Canada and the United States."
-    ),
-]
+WMD_COUNTRY_DESCRIPTION = (
+    "ISO3 code of a country, for example KAZ, KGZ, TJK, TKM or UZB, or its name in English, Russian or Kazakh "
+    "(Казахстан, Кыргызстан, Киргизия, Қазақстан). The WHO Mortality Database files are read for the 53 countries of "
+    "the WHO European Region, Canada and the United States."
+)
+WmdCountry = Annotated[str, Field(description=WMD_COUNTRY_DESCRIPTION)]
 WmdYear = Annotated[int, Field(description="Calendar year of death, for example 2019.")]
 Cause = Annotated[
     str,

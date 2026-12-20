@@ -14,6 +14,7 @@ from who_europe_mcp._source import mortality_caveats, utc_now, who_europe_source
 from who_europe_mcp._util import unknown_code_message, year_filter, year_ranges
 from who_europe_mcp.mcp import mcp
 from who_europe_mcp.tools._params import (
+    COUNTRIES_DESCRIPTION,
     SEX_VALUES,
     Countries,
     DimensionFilters,
@@ -349,13 +350,7 @@ async def get_measure_data(
 @mcp.tool(annotations=read_only("Compare countries on a WHO/Europe indicator"))
 async def compare_countries(
     measure_code: MeasureCode,
-    countries: Annotated[
-        list[str],
-        Field(
-            description="Country codes such as KAZ or UZB, or group codes such as CARINFONET, which expand to their "
-            "member countries. list_countries shows the codes."
-        ),
-    ],
+    countries: Annotated[list[str], Field(description=COUNTRIES_DESCRIPTION)],
     year: Annotated[int, Field(description="Year to compare, for example 2019.")],
     sex: Annotated[
         Sex | None,

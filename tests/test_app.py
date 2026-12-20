@@ -55,6 +55,19 @@ async def test_every_parameter_has_a_description(tools):
             assert len(schema.get("description", "")) > 20, f"{name}.{parameter}"
 
 
+async def test_every_country_parameter_says_that_names_work(tools):
+    """compare_countries and compute_years_of_life_lost accepted names while their descriptions said codes only."""
+    for name, parameter in (
+        ("compare_countries", "countries"),
+        ("get_measure_data", "countries"),
+        ("compute_years_of_life_lost", "country"),
+        ("get_deaths_by_age", "country"),
+        ("get_data_quality", "country"),
+    ):
+        description = tools[name].input_schema["properties"][parameter].get("description", "")
+        assert "Russian or Kazakh" in description and "Казахстан" in description, f"{name}.{parameter}"
+
+
 async def test_fixed_choices_are_enumerations_in_the_schema(tools):
     sexes = ["MALE", "FEMALE", "ALL"]
     for name in ("get_deaths_by_age", "compute_years_of_life_lost"):

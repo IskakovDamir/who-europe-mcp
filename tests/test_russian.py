@@ -154,7 +154,11 @@ async def test_who_europe_russian_names_are_read_from_the_api(kaz_files, who_api
     assert data["country"]["iso3"] == "KGZ" and "WHO/Europe's RU name" in data["country"]["resolved_from"]["matched"]
     assert "/countries?lang=RU" in who_api.requests
     unknown = await call_tool("get_deaths_by_age", {"country": "Атлантида", "year": 2019})
-    assert unknown.is_error and "Unknown country 'Атлантида'" in unknown.content[0].text
+    text = unknown.content[0].text
+    assert unknown.is_error and "Unknown country 'Атлантида'" in text
+    # The error still says which countries are covered and that numeric codes work, as in 0.1.4.
+    assert "of the WHO European Region (for example KAZ), CAN or USA" in text
+    assert "the numeric WHO Mortality Database code" in text and "Russian or Kazakh" in text
 
 
 async def test_country_names_in_the_data_warehouse_tools(who_api_with, call_tool):

@@ -160,8 +160,9 @@ def unknown_name(text: str, tables: list[dict[str, dict[str, str]]]) -> SourceEr
         options = [f"{name} ({', '.join(sorted({c for t in tables for c in t.get(name, {})}))})" for name in close]
         hint = f" Close names: {'; '.join(options)}."
     return SourceError(
-        f"Unknown country {text!r}. Use an ISO3 code (for example KAZ), or a country name in English, Russian or "
-        f"Kazakh as WHO/Europe or Unicode CLDR writes it.{hint}"
+        f"Unknown country {text!r}. Use the ISO3 code of a country of the WHO European Region (for example KAZ), CAN "
+        "or USA, the numeric WHO Mortality Database code of one of these countries, or a country name in English, "
+        f"Russian or Kazakh as WHO/Europe or Unicode CLDR writes it.{hint}"
     )
 
 
