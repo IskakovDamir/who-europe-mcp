@@ -1,0 +1,36 @@
+{
+ "_about": "ICD-10 garbage codes by type, transcribed from Table 2 of Naghavi et al. (2010) on 2026-12-21 from the full text in Europe PMC (PMC2873308). 'printed' holds the cells of the table as printed; 'codes' is the machine-readable reading used by who-europe-mcp, which differs from 'printed' only where 'reading_notes' says so.",
+ "citation": "Naghavi M, Makela S, Foreman K, O'Brien J, Pourmalek F, Lozano R. Algorithms for enhancing public health utility of national causes-of-death data. Population Health Metrics. 2010;8:9. doi:10.1186/1478-7954-8-9",
+ "url": "https://doi.org/10.1186/1478-7954-8-9",
+ "table": "Table 2. List of garbage codes for ICD-10 based on the public health analysis cause list of 56 causes.",
+ "licence": "Creative Commons Attribution 2.0 (CC BY 2.0), https://creativecommons.org/licenses/by/2.0/ . The article states: 'This is an Open Access article distributed under the terms of the Creative Commons Attribution License (http://creativecommons.org/licenses/by/2.0), which permits unrestricted use, distribution, and reproduction in any medium, provided the original work is properly cited.' Copyright 2010 Naghavi et al; licensee BioMed Central Ltd. This file is distributed under that licence; the rest of who-europe-mcp is under the MIT licence.",
+ "reading_notes": [
+  "Type 1 prints 'B949.9', which is not an ICD-10 code. It is read as B94.9, the code that follows B94.8 in the same cell.",
+  "Type 4 prints 'E88.9 I51' without a comma. It is read as two codes, E88.9 and I51.",
+  "Type 2 prints 'K71-K72 (except K71.7)'. It is read as K71.0-K71.6, K71.8-K71.9 and K72.",
+  "I45 is printed under type 2 (I44-I45) and under type 3 (I45-I46). It counts once in the total and appears under both types.",
+  "Codes printed with a fourth character (for example G93.1-G93.6) cannot be separated where a country reports the category at three characters; who-europe-mcp reports such categories apart and leaves them out of the count."
+ ],
+ "types": {
+  "1": {
+   "name": "Causes that cannot or should not be considered as underlying causes of death",
+   "printed": "A31.1, A59, A60.0, A71-A74, A63.0, B00.0, B07, B08.1, B08.8, B30, B35-B36, F32-F33.9, F40-F42.9, F45-F48.9, F51-F53.9, F60-F98.9, G43-G45.9, G47-G52.9, G54-G54.9, G56-G58.9, H00-H04.9, H05.2-H69.9, H71-H80.9, H83-H93, J30, J33, J34.2, J35, K00-K11.9, K14, L04-L08.9, L20-L25.9, L28-L87.9, L90-L92, L94, L98.0-L98.3, L98.5-L98.9, M03, M07, M09-M12, M14-M25, M35.3, M40, M43.6-M43.9, M45.9, M47-M60, M63-M71, M73-M79, M95-M99, N39.3, N40, N46, N60, N84-N93, N97, Q10-Q18, Q36, Q38.1, Q54, Q65-Q74, Q82-Q84, R00-R99, B94.8, B949.9, G80-G83, Y86, Y87.2, Y89, I10, I15, I70",
+   "codes": "A31.1, A59, A60.0, A71-A74, A63.0, B00.0, B07, B08.1, B08.8, B30, B35-B36, F32-F33.9, F40-F42.9, F45-F48.9, F51-F53.9, F60-F98.9, G43-G45.9, G47-G52.9, G54-G54.9, G56-G58.9, H00-H04.9, H05.2-H69.9, H71-H80.9, H83-H93, J30, J33, J34.2, J35, K00-K11.9, K14, L04-L08.9, L20-L25.9, L28-L87.9, L90-L92, L94, L98.0-L98.3, L98.5-L98.9, M03, M07, M09-M12, M14-M25, M35.3, M40, M43.6-M43.9, M45.9, M47-M60, M63-M71, M73-M79, M95-M99, N39.3, N40, N46, N60, N84-N93, N97, Q10-Q18, Q36, Q38.1, Q54, Q65-Q74, Q82-Q84, R00-R99, B94.8, B94.9, G80-G83, Y86, Y87.2, Y89, I10, I15, I70"
+  },
+  "2": {
+   "name": "Intermediate causes of death such as heart failure, septicemia, peritonitis, osteomyelitis, or pulmonary embolism",
+   "printed": "A40-A41, A48.0, A48.3, E85.3-E85.9, E86-E87, G91.1, G91.3-G91.8, G92, G93.1-G93.6, I26, I27.1, I44-I45, I49-I50, I74, I81, J69, J80-J81, J86, J90, J93, J93.8-J93.9, J94, J98.1-J98.3, K65-K66, K71-K72 (except K71.7), K75, K76.0-K76.4, K92.0-K92.2, M86, N14, N17-N19",
+   "codes": "A40-A41, A48.0, A48.3, E85.3-E85.9, E86-E87, G91.1, G91.3-G91.8, G92, G93.1-G93.6, I26, I27.1, I44-I45, I49-I50, I74, I81, J69, J80-J81, J86, J90, J93, J93.8-J93.9, J94, J98.1-J98.3, K65-K66, K71.0-K71.6, K71.8-K71.9, K72, K75, K76.0-K76.4, K92.0-K92.2, M86, N14, N17-N19"
+  },
+  "3": {
+   "name": "Immediate causes of death that are the final steps in a disease pathway leading to death",
+   "printed": "D65, I45-I46, J96",
+   "codes": "D65, I45-I46, J96"
+  },
+  "4": {
+   "name": "Unspecified causes within a larger cause grouping",
+   "printed": "C80, C26, C39, C57.9, C64.9, C76, D00-D13, D16-D18, D20-D24, D28-D48, A49.9, B83.9, B99, E88.9 I51, I99, X59, Y10-Y34",
+   "codes": "C80, C26, C39, C57.9, C64.9, C76, D00-D13, D16-D18, D20-D24, D28-D48, A49.9, B83.9, B99, E88.9, I51, I99, X59, Y10-Y34"
+  }
+ }
+}
