@@ -7,7 +7,8 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from who_europe_mcp import _wmd, _wmd_docs
+from who_europe_mcp import _names, _wmd, _wmd_docs
+from who_europe_mcp._api import get_api
 from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import external_causes_caveat, mortality_caveats, wmd_source
 from who_europe_mcp._util import year_ranges
@@ -29,6 +30,36 @@ def use_files(files: _wmd.MortalityFiles | None) -> None:
     """Replace the shared raw-file reader (used by tests); None resets it."""
     global _files
     _files = files
+
+
+async def resolve_wmd_country(country: str) -> tuple[tuple[str, str, str], dict[str, str] | None]:
+    """(iso3, wmd_code, wmd_name) for a code or a country name, with what a name was resolved to (None for codes).
+
+    Names are looked up in the lists that ship with the server first (Unicode CLDR in Russian and Kazakh, and the
+    English names of the WHO Mortality Database), then in WHO/Europe's Russian and English names, which are read
+    from the Data Warehouse API.
+    """
+    try:
+        return _wmd.resolve_country(country), None
+    except SourceError:
+        pass
+    english = {iso3: entry["wmd_name"] for iso3, entry in _wmd.country_codes().items()}
+    tables = [_names.shipped_country_names(english)]
+    found = _names.resolve_name(country, tables)
+    if found is None:
+        try:
+            api = get_api()
+            tables.append(_names.who_europe_names(await api.countries("ru"), "RU"))
+            tables.append(_names.who_europe_names(await api.countries(), "EN"))
+        except SourceError as exc:
+            raise SourceError(
+                f"{country!r} is not an ISO3 code or a name in the lists that ship with the server, and WHO/Europe's "
+                f"country names could not be read to look further: {exc}"
+            ) from exc
+        found = _names.resolve_name(country, tables[1:])
+    if found is None:
+        raise _names.unknown_name(country, tables)
+    return _wmd.resolve_country(found["code"]), found
 
 
 async def load_year(country: str, year: int) -> tuple[tuple[str, str, str], list[_wmd.Row], list[dict[str, Any]]]:
@@ -86,6 +117,14 @@ def _external_caveat(rows: list[_wmd.Row], icd_list: str, where: str) -> str | N
     return external_causes_caveat(where, lump, external)
 
 
+def _country_entry(iso3: str, code: str, name: str, resolved: dict[str, str] | None) -> dict[str, Any]:
+    """The country block of an answer; a country given by name says what the name was resolved to."""
+    entry: dict[str, Any] = {"iso3": iso3, "wmd_code": code, "name": name}
+    if resolved:
+        entry["resolved_from"] = resolved
+    return entry
+
+
 def _sex_codes(sex: str) -> tuple[str, ...]:
     key = (sex or "ALL").strip().upper()
     if key not in _wmd.SEXES:
@@ -130,7 +169,8 @@ async def get_deaths_by_age(
     Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
     """
     sexes = _sex_codes(sex)
-    (iso3, code, name), rows, metas = await load_year(country, year)
+    (iso3, _code, _name), resolved = await resolve_wmd_country(country)
+    (iso3, code, name), rows, metas = await load_year(iso3, year)
     icd_list = _wmd.choose_list(rows)
     list1 = None
     if icd_list == "101" and _needs_list1(rows, cause):
@@ -191,7 +231,7 @@ async def get_deaths_by_age(
     if aggregate["age_groups"] and age_sum + aggregate["unspecified_age"] != aggregate["total"]:
         notes.append("Deaths by age plus deaths of unspecified age do not add up to the all-ages total in the file.")
     return {
-        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "country": _country_entry(iso3, code, name, resolved),
         "year": int(year),
         "sex": (sex or "ALL").upper(),
         "cause": {
@@ -244,7 +284,8 @@ async def list_mortality_causes(
     Example call: list_mortality_causes(country="TJK", year=2019, prefix="I")
     """
     limit = max(1, min(int(limit), 500))
-    (iso3, code, name), rows, metas = await load_year(country, year)
+    (iso3, _code, _name), resolved = await resolve_wmd_country(country)
+    (iso3, code, name), rows, metas = await load_year(iso3, year)
     icd_list = _wmd.choose_list(rows)
     totals: Counter[str] = Counter()
     for r in rows:
@@ -279,7 +320,7 @@ async def list_mortality_causes(
         lumped = _external_caveat(rows, icd_list, f"{name} in {int(year)}")
         caveats += [lumped] if lumped else []
     return {
-        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "country": _country_entry(iso3, code, name, resolved),
         "year": int(year),
         "icd_list": icd_list,
         "lists_present": sorted({r.icd_list for r in rows}),

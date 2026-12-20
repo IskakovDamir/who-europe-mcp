@@ -11,7 +11,7 @@ from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import mortality_caveats, wmd_source
 from who_europe_mcp._util import year_filter, year_ranges
 from who_europe_mcp.mcp import mcp
-from who_europe_mcp.tools._mortality import get_files
+from who_europe_mcp.tools._mortality import _country_entry, get_files, resolve_wmd_country
 from who_europe_mcp.tools._params import WmdCountry, read_only
 
 MAX_YEARS = 60
@@ -101,7 +101,7 @@ async def get_data_quality(
     Example call: get_data_quality(country="KAZ", years="2010-2024")
     """
     wanted = _years(years)
-    iso3, code, name = _wmd.resolve_country(country)
+    (iso3, code, name), resolved = await resolve_wmd_country(country)
     files = get_files()
     window = range(wanted[0] - 5, wanted[-1] + 1)
     names = [
@@ -181,7 +181,7 @@ async def get_data_quality(
             + " get_deaths_by_age lists the years a country has when a year is missing."
         )
     return {
-        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "country": _country_entry(iso3, code, name, resolved),
         "years_requested": year_ranges(wanted),
         "years_without_data": year_ranges(without),
         "years": entries,
