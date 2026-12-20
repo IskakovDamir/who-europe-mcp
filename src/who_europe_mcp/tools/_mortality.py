@@ -176,7 +176,17 @@ async def get_deaths_by_age(
     if icd_list == "101" and _needs_list1(rows, cause):
         list1 = (await _wmd_docs.load(get_files().http))["101"]
     where = f"{name} in {int(year)}"
-    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=where, sexes=sexes)
+    list_names = None
+    if icd_list in ("09B", "09N") and _wmd.list_code_collision(cause, icd_list, rows):
+        # The refusal names the list item that the ICD-10 code collides with. The name is optional: when WHO's
+        # documentation cannot be read, the refusal points to list_mortality_causes instead.
+        try:
+            list_names = (await _wmd_docs.load(get_files().http)).get(icd_list)
+        except SourceError:
+            list_names = None
+    selected, description = _wmd.select_cause(
+        rows, icd_list, cause, list1=list1, where=where, sexes=sexes, list_names=list_names
+    )
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
     lumped = None

@@ -638,12 +638,10 @@ async def test_a_code_written_with_a_detailed_list_is_read_like_the_plain_code(w
     assert other.is_error and "Ask for I21 without the list prefix" in other.content[0].text
 
 
-async def test_a_bare_code_of_a_condensed_or_icd9_list_gets_the_hint(wmd_files, call_tool):
+async def test_a_bare_code_of_a_condensed_or_icd9_list_gets_the_hint(wmd_files, fake_docs, call_tool):
     """CH07 for an ICD-9 year in list 09N got "Cannot read the cause", without the hint to write 09N:CH07."""
     chapter = await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "CH07"})
     assert chapter.is_error and "Write it with the list, as 09N:CH07" in chapter.content[0].text
-    btl = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "B27"})
-    assert btl.is_error and "as 09B:B27" in btl.content[0].text
     unknown = await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "CH99"})
     assert unknown.is_error and "written as 09N:<code>" in unknown.content[0].text
     assert (
@@ -675,3 +673,32 @@ async def test_a_list_101_code_without_a_row_is_refused_under_a_parent_with_unal
         await call_tool("get_deaths_by_age", {"country": "AND", "year": 2013, "cause": "101:1027"})
     ).structured_content
     assert zero["total"] == 0
+
+
+async def test_a_bare_icd10_code_that_is_also_a_list_code_is_never_sent_to_the_list(wmd_files, fake_docs, call_tool):
+    """B00 (herpes in ICD-10) for Kyrgyzstan 1995 got the hint to ask for 09N:B00, which is all causes there."""
+    for country, cause, icd_list in (("KGZ", "B27", "09B"), ("KGZ", "b00", "09B"), ("UZB", "B00", "09N")):
+        refused = await call_tool("get_deaths_by_age", {"country": country, "year": 1995, "cause": cause})
+        assert refused.is_error, cause
+        text = refused.content[0].text
+        code = cause.upper()
+        assert f"condensed list {icd_list}, which has no detailed ICD-10 codes" in text, cause
+        assert "Write it with the list" not in text, cause
+        assert f"{code} was read as an ICD-10 code" in text, cause
+        assert f"also code {code} of list {icd_list}" in text and f"a different cause from ICD-10 {code}" in text
+        assert f"Ask for {icd_list}:{code} only if that list item is the cause you mean" in text, cause
+    named = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "B27"})
+    assert "('Invented BTL group' in WHO's documentation, ICD-9 390-398)" in named.content[0].text
+    unnamed = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "B00"})
+    assert "list_mortality_causes names it" in unnamed.content[0].text
+
+
+async def test_the_collision_refusal_stands_when_the_documentation_cannot_be_read(wmd_files, monkeypatch, call_tool):
+    from who_europe_mcp import _wmd_docs
+
+    async def unreachable(http=None):
+        raise SourceError("The documentation could not be downloaded.")
+
+    monkeypatch.setattr(_wmd_docs, "load", unreachable)
+    refused = await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "B00"})
+    assert refused.is_error and "also code B00 of list 09N, a different cause" in refused.content[0].text

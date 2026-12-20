@@ -486,15 +486,52 @@ def plain_icd10(cause: str, icd_list: str) -> str | None:
     return spec
 
 
-def _condensed_hint(spec: str, icd_list: str, codes: set[str], where: str) -> SourceError | None:
-    """The hint for a code of a condensed or ICD-9 list written without its list, such as "CH07" for "09N:CH07"."""
+def list_code_collision(cause: str, icd_list: str, rows: list[Row]) -> str | None:
+    """The bare code in ``cause`` when it reads as ICD-10 and is also a code of the condensed list ``icd_list``.
+
+    ICD-9 list codes such as B00 to B56 and S06 are also valid ICD-10 codes with another meaning (B00 is herpes in
+    ICD-10 and all causes in lists 09B and 09N), so such a string is never taken as the list code.
+    """
+    bare = cause.strip().upper().replace(" ", "")
+    if icd_list in DETAILED_LISTS or not _ICD10.match(bare):
+        return None
+    return bare if any(r.icd_list == icd_list and r.cause.upper() == bare for r in rows) else None
+
+
+def _list_meaning(code: str, names: dict[str, dict[str, Any]] | None) -> str:
+    """What WHO's documentation calls ``code`` of a condensed list, as a clause, or "" when it is not known."""
+    entry = (names or {}).get(code)
+    if not entry or not entry.get("name"):
+        return ""
+    ranges = f"ICD-9 {entry['icd9']}" if entry.get("icd9") else ""
+    ranges = ranges or (f"Basic Tabulation List items {entry['btl_items']}" if entry.get("btl_items") else "")
+    return f" ({entry['name']!r} in WHO's documentation" + (f", {ranges})" if ranges else ")")
+
+
+def _condensed_hint(
+    spec: str, icd_list: str, codes: set[str], where: str, names: dict[str, dict[str, Any]] | None = None
+) -> SourceError | None:
+    """The answer to a code of a condensed or ICD-9 list written without its list, such as "CH07" for "09N:CH07".
+
+    A code that cannot be read as ICD-10 (CH07, UE56) gets the hint to write it with its list. A code that is also
+    a valid ICD-10 code (B00, S06) is read as ICD-10 and refused like any ICD-10 code in a condensed list; the
+    refusal adds that the same string is a code of the list with another meaning, so the caller can choose.
+    """
     bare = spec.upper().replace(" ", "")
-    if bare in codes:
+    if bare not in codes:
+        return None
+    if not _ICD10.match(bare):
         return SourceError(
             f"{bare} is a code of the cause list {icd_list}, which {where} uses. Write it with the list, as "
             f"{icd_list}:{bare}. list_mortality_causes shows the codes that are present."
         )
-    return None
+    meaning = _list_meaning(bare, names)
+    where_named = "" if meaning else " list_mortality_causes names it."
+    return SourceError(
+        f"{_condensed_list_error(icd_list)} {bare} was read as an ICD-10 code. The same string is also code {bare} "
+        f"of list {icd_list}{meaning}, a different cause from ICD-10 {bare}.{where_named} Ask for "
+        f"{icd_list}:{bare} only if that list item is the cause you mean."
+    )
 
 
 def select_cause(
@@ -504,13 +541,15 @@ def select_cause(
     list1: dict[str, dict[str, Any]] | None = None,
     where: str = "This country-year",
     sexes: tuple[str, ...] = ALL_SEXES,
+    list_names: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[list[Row], str]:
     """Rows of ``icd_list`` that match ``cause``; returns them with a description of the match.
 
     ``list1`` (names and ICD-10 ranges of cause list 101, from WHO's documentation) lets ICD-10 ranges be answered
     for country-years that use the condensed list 101. ``where`` names the country and year in a refusal, and
     ``sexes`` are the sex codes the caller counts; the rows of the other sexes are returned too and the caller
-    filters them.
+    filters them. ``list_names`` (names of the codes of a condensed list, from WHO's documentation) lets a refusal
+    name the list item that a bare ICD-10 code collides with.
 
     A request that splits a category which the country reports at three characters for these sexes is refused,
     because the rows cannot answer it exactly. Returning the matching four-character rows alone would give 0 or an
@@ -552,7 +591,7 @@ def select_cause(
             return found, f"code {code} of list {icd_list}"
     condensed = icd_list not in DETAILED_LISTS and not (icd_list == "101" and list1 is not None)
     if condensed and spec:
-        hint = _condensed_hint(spec, icd_list, {r.cause.upper() for r in in_list}, where)
+        hint = _condensed_hint(spec, icd_list, {r.cause.upper() for r in in_list}, where, list_names)
         if hint is not None:
             raise hint
     try:
