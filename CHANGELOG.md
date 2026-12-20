@@ -4,7 +4,7 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## 0.1.4
 
-This release follows an independent audit of 0.1.3. It starts with the answers that were wrong.
+This release follows an audit of 0.1.3 on 2026-12-09 by an AI model (Claude) run as a separate reviewer. It starts with the answers that were wrong.
 
 Wrong counts and wrong refusals that are fixed:
 
