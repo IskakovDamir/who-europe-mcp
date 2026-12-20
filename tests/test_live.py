@@ -231,3 +231,32 @@ async def test_the_known_limits_of_0_1_4_are_closed(call_tool):
     assert svk.is_error and "includes Y34" in svk.content[0].text
     prefixed = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "103:U071"})
     assert prefixed.is_error and "Ask for U07" in prefixed.content[0].text
+
+
+async def test_data_quality_for_kazakhstan_georgia_and_austria(call_tool):
+    """Values read from WHO's files on 2026-12-21; the flags equal those of coding-shifts' flags.csv."""
+    kaz = (await call_tool("get_data_quality", {"country": "KAZ", "years": "2012-2013,2024"})).structured_content
+    by_year = {y["year"]: y for y in kaz["years"]}
+    assert by_year[2012]["ill_defined"]["share"] == 0.2224 and by_year[2013]["ill_defined"]["share"] == 0.0661
+    assert by_year[2013]["list_changed"] is True and by_year[2013]["icd_list"] == "103"
+    g93_2013 = next(c for c in by_year[2013]["garbage_codes"]["not_separable"] if c["code"] == "G93")
+    assert (g93_2013["deaths"], g93_2013["share"]) == (2193, 0.0161)
+    g93_2024 = next(c for c in by_year[2024]["garbage_codes"]["largest_categories"] if c["category"] == "G93")
+    assert g93_2024["category_share"] == 0.1411
+    flags = {(f["chapter"], f["kind"], f["from_year"]) for f in by_year[2013]["coding_shift_flags"]}
+    assert flags == {
+        ("G00-G99", "step", 2012),
+        ("G00-G99", "drift", 2008),
+        ("J00-J99", "step", 2012),
+        ("J00-J99", "drift", 2008),
+        ("K00-K93", "drift", 2008),
+        ("R00-R99", "step", 2012),
+    }
+    geo = (await call_tool("get_data_quality", {"country": "GEO", "years": "2010"})).structured_content
+    assert geo["years"][0]["ill_defined"]["share"] == 0.5501
+    assert ("R00-R99", "step", 2009) in {
+        (f["chapter"], f["kind"], f["from_year"]) for f in geo["years"][0]["coding_shift_flags"]
+    }
+    aut = (await call_tool("get_data_quality", {"country": "AUT", "years": "2010-2024"})).structured_content
+    labels = [f["labels"] for y in aut["years"] for f in y["coding_shift_flags"]]
+    assert labels and all(label == ["expected: COVID-19"] for label in labels)

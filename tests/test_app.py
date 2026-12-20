@@ -6,6 +6,7 @@ import who_europe_mcp
 EXPECTED_TOOLS = {
     "compare_countries",
     "compute_years_of_life_lost",
+    "get_data_quality",
     "get_deaths_by_age",
     "get_measure_data",
     "get_measure_metadata",
