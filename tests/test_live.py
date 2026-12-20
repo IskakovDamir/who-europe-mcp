@@ -233,6 +233,24 @@ async def test_the_known_limits_of_0_1_4_are_closed(call_tool):
     assert prefixed.is_error and "Ask for U07" in prefixed.content[0].text
 
 
+async def test_the_points_of_the_review_of_0_1_5(call_tool):
+    """Values read from WHO's files on 2026-12-21 after the review of 0.1.5."""
+    # B00 is herpes in ICD-10 and all causes in list 09N, which Kyrgyzstan used in 1995.
+    kgz = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "B00"})
+    text = kgz.content[0].text
+    assert kgz.is_error and "B00 was read as an ICD-10 code" in text and "('All causes' in WHO's documentation" in text
+    # Y34 alone is answered with WHO's caveat; a range that holds it with other codes is refused.
+    mne = (await call_tool("get_deaths_by_age", {"country": "MNE", "year": 2006, "cause": "Y34"})).structured_content
+    assert mne["total"] == 293 and any("Table 9" in c for c in mne["source"]["caveats"])
+    bih = (
+        await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2020, "cause": "Y34", "sex": "MALE"})
+    ).structured_content
+    assert bih["total"] == 665
+    # List 10M is in the scope of the coding-shifts method since its amendment of 2026-12-21, and adds no flag.
+    nld = (await call_tool("get_data_quality", {"country": "NLD", "years": "1996-1999"})).structured_content
+    assert [y["coding_shift_flags"] for y in nld["years"]] == [[], [], [], []]
+
+
 async def test_data_quality_for_kazakhstan_georgia_and_austria(call_tool):
     """Values read from WHO's files on 2026-12-21; the flags equal those of coding-shifts' flags.csv."""
     kaz = (await call_tool("get_data_quality", {"country": "KAZ", "years": "2012-2013,2024"})).structured_content
