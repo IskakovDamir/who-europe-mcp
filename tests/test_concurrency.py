@@ -119,11 +119,50 @@ def test_atomic_writes_from_many_threads_leave_one_complete_file(tmp_path):
     assert [p.name for p in target.parent.iterdir()] == ["value.json"]  # no temporary file is left behind
 
 
+def test_a_write_that_fails_before_the_rename_keeps_the_old_file(tmp_path, monkeypatch):
+    """The test above also passes with a plain write; this one fails unless the new file only appears whole."""
+    target = tmp_path / "value.json"
+    _cache.write_atomic(target, "old")
+
+    def fail(source, destination):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(_cache.os, "replace", fail)
+    with pytest.raises(OSError):
+        _cache.write_atomic(target, "new and longer")
+    assert target.read_text() == "old"
+    assert [p.name for p in tmp_path.iterdir()] == ["value.json"]
+
+
 def test_half_written_cache_files_count_as_missing(tmp_path):
     broken = tmp_path / "broken.json"
     broken.write_text('{"stamp": "1|None|')
     assert _cache.read_json(broken) is None
     assert _cache.read_json(tmp_path / "absent.json") is None
+
+
+async def test_a_half_written_extract_or_metadata_file_is_read_again(call_tool, isolated_cache):
+    """The test above checks the helper only; this one breaks the files that the tools themselves read."""
+    import httpx
+
+    from who_europe_mcp import _wmd
+    from who_europe_mcp._http import HttpClient
+    from who_europe_mcp.tools import _mortality
+
+    served = zipped("Morticd10_part5", [row("4182", 2019, "104", "AAA", 1, "00", {18: 7})])
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=served))
+    _mortality.use_files(_wmd.MortalityFiles(http=HttpClient(transport=transport, backoff=0)))
+    try:
+        first = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019})
+        assert first.structured_content["total"] == 7
+        folder = isolated_cache / "who-mortality-database"
+        for name in ("morticd10_part5.4182.json", "morticd10_part5.json"):
+            (folder / name).write_text('{"stamp": "1|None|')
+        result = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019})
+    finally:
+        _mortality.use_files(None)
+    assert not result.is_error, result.content[0].text
+    assert result.structured_content["total"] == 7
 
 
 async def test_a_cache_error_tells_the_agent_to_try_again(call_tool, monkeypatch):

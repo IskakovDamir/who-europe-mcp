@@ -288,10 +288,21 @@ async def test_unknown_inputs_are_explained(wmd_files, call_tool):
     assert bad_sex.is_error and "MALE, FEMALE or ALL" in bad_sex.content[0].text
 
 
-async def test_files_are_downloaded_once_and_extracts_cached(wmd_files, call_tool):
+async def test_files_are_downloaded_once_and_extracts_cached(wmd_files, call_tool, monkeypatch):
+    """The download count alone also passed when every call parsed the raw file again."""
+    parsed = []
+    parse = _wmd.MortalityFiles._parse
+
+    def counting(path, code):
+        parsed.append(code)
+        return parse(path, code)
+
+    monkeypatch.setattr(_wmd.MortalityFiles, "_parse", staticmethod(counting))
     await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019})
     await call_tool("get_deaths_by_age", {"country": "UZB", "year": 2019})
+    await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "I20-I25"})
     assert wmd_files.requests.count("morticd10_part5.zip") == 1
+    assert parsed == ["4182", "4335"]  # one parse per country and file; the third call reads the extract
 
 
 async def test_list_mortality_causes(wmd_files, call_tool):
