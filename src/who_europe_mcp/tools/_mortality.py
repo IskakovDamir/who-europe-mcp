@@ -61,6 +61,21 @@ def _is_icd10_request(cause: str) -> bool:
     return cause.strip().lower() not in ("all", "all causes", "*") and ":" not in cause
 
 
+def _needs_list1(rows: list[_wmd.Row], cause: str) -> bool:
+    """Whether a request in list 101 needs the names and ranges of List 1 from WHO's documentation.
+
+    ICD-10 requests are rebuilt from List 1. A code of the list ("101:1036") needs it only when the country-year has
+    no row for that code, to see whether its parent row holds deaths that no sub-item holds.
+    """
+    if _is_icd10_request(cause):
+        return True
+    spec = cause.strip()
+    if ":" not in spec:
+        return False
+    wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
+    return wanted_list == "101" and not any(r.cause.upper() == code for r in rows)
+
+
 def _external_caveat(rows: list[_wmd.Row], icd_list: str, where: str) -> str | None:
     """WHO's caveat when Y34 and Y349 hold most of the external-cause deaths of a country-year."""
     if icd_list not in _wmd.DETAILED_LISTS:
@@ -118,18 +133,26 @@ async def get_deaths_by_age(
     (iso3, code, name), rows, metas = await load_year(country, year)
     icd_list = _wmd.choose_list(rows)
     list1 = None
-    if icd_list == "101" and _is_icd10_request(cause):
+    if icd_list == "101" and _needs_list1(rows, cause):
         list1 = (await _wmd_docs.load(get_files().http))["101"]
     where = f"{name} in {int(year)}"
-    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=where)
+    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=where, sexes=sexes)
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
     lumped = None
-    if _is_icd10_request(cause):
-        some_external, all_external = _wmd.inside_external_causes(cause)
-        narrower = some_external and not _wmd.covers_external_causes(cause)
+    icd10 = _wmd.plain_icd10(cause, icd_list)
+    if icd10 is not None:
+        some_external, all_external = _wmd.inside_external_causes(icd10)
+        narrower = some_external and not _wmd.covers_external_causes(icd10)
         lumped = _external_caveat(rows, icd_list, where) if narrower else None
-        if lumped and all_external and aggregate["total"] == 0:
+        lumped_here = sum(_wmd.external_lump(rows, icd_list, sexes)[0].values()) if lumped else 0
+        if lumped_here and _wmd.touches_category(icd10, "Y34"):
+            # Y34 and Y349 stand for every external cause here, so a range that holds them returns them all.
+            raise SourceError(
+                f"{cause.strip().upper()} includes Y34, and in {where} Y34 and Y349 hold the external-cause deaths "
+                f"of every kind, so the count would not be a count of {cause.strip().upper()}. {lumped}"
+            )
+        if lumped_here and all_external and aggregate["total"] == 0:
             # The deaths exist under Y34 or Y349, so a count of 0 would be wrong.
             raise SourceError(f"The files hold no deaths under {cause.strip().upper()} for {where}. {lumped}")
     all_rows = _wmd.all_cause_rows(rows, icd_list)

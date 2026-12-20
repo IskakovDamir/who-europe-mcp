@@ -50,6 +50,11 @@ PART5 = [
     row("4070", 2020, "103", "I21", 1, "01", {18: 2}),
     row("4070", 2020, "103", "AAA", 1, "01", {18: 2, 22: 5}),
     row("4070", 2020, "103", "AAA", 2, "01", {23: 3}),
+    # Serbia 2020 (invented) reports U07 at three characters for males only and U071 for females.
+    row("4273", 2020, "103", "U07", 1, "01", {20: 3}),
+    row("4273", 2020, "103", "U071", 2, "01", {21: 5}),
+    row("4273", 2020, "103", "AAA", 1, "01", {20: 3}),
+    row("4273", 2020, "103", "AAA", 2, "01", {21: 5}),
     # Bosnia and Herzegovina 2020 (list 103) mixes U07 at three characters with U071 at four.
     row("4025", 2020, "103", "U07", 1, "01", {20: 4}),
     row("4025", 2020, "103", "U071", 1, "01", {21: 6}),
@@ -80,6 +85,11 @@ PART4 = [
 ]
 # The Netherlands 1996 in list 10M, which mixes three- and four-character codes that do not overlap.
 PART1 = [
+    # Turkmenistan 1999 in list 101 (invented): the tumour group holds 15 deaths that no listed part holds, part B and
+    # the rest have no row, and the circulatory group has no row while all causes hold 10 deaths outside the groups.
+    row("4302", 1999, "101", "1000", 1, "02", {20: 30}),
+    row("4302", 1999, "101", "1026", 1, "02", {20: 20}),
+    row("4302", 1999, "101", "1027", 1, "02", {20: 5}),
     row("4210", 1996, "10M", "I21", 1, "00", {20: 3}),
     row("4210", 1996, "10M", "I219", 1, "00", {21: 4}),
     row("4210", 1996, "10M", "R99", 2, "00", {22: 1}),
@@ -88,6 +98,9 @@ PART1 = [
 ]
 # Kyrgyzstan 1995 in the ICD-9 Basic Tabulation List, and Greece 2011, which still reported in ICD-9.
 ICD9 = [
+    # Uzbekistan 1995 in the ICD-9 list of former USSR countries, with a chapter code.
+    row("4335", 1995, "09N", "B00", 1, "00", {22: 6}),
+    row("4335", 1995, "09N", "CH07", 1, "00", {22: 4}),
     row("4184", 1995, "09B", "B00", 2, "00", {22: 8}),
     row("4184", 1995, "09B", "B27", 2, "00", {22: 3}),
     row("4140", 2011, "09B", "B00", 1, "01", {20: 6, 23: 5}),
@@ -457,11 +470,6 @@ async def test_external_causes_lumped_under_y34_carry_whos_caveat(wmd_files, cal
     refused_yll = await call_tool("compute_years_of_life_lost", {"country": "SVK", "year": 2019, "cause": "X60-X84"})
     assert refused_yll.is_error and EXTERNAL_CAUSES_SENTENCE in refused_yll.content[0].text
 
-    # A range that holds Y34 without covering all external causes is answered with the caveat.
-    undetermined = (
-        await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": "Y10-Y34"})
-    ).structured_content
-    assert undetermined["total"] == 9 and EXTERNAL_CAUSES_SENTENCE in undetermined["source"]["caveats"][-1]
     # All external causes together are complete, and so are other chapters and countries without the lump.
     everything = (
         await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": "V01-Y89"})
@@ -574,3 +582,96 @@ async def test_an_empty_cause_is_refused(wmd_files, call_tool, fake_ghe):
     assert yll.is_error and "The cause is empty" in yll.content[0].text
     icd9 = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": ""})
     assert icd9.is_error and "The cause is empty" in icd9.content[0].text
+
+
+async def test_a_range_that_holds_y34_is_refused_where_y34_holds_the_external_causes(wmd_files, call_tool):
+    """Y10-Y34 for Slovakia 2019 returned all 9 external-cause deaths, labelled as events of undetermined intent."""
+    from who_europe_mcp._source import EXTERNAL_CAUSES_SENTENCE
+
+    for cause in ("Y10-Y34", "Y34", "103:Y34", "X85-Y35", "I20-I25,Y34"):
+        refused = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": cause})
+        assert refused.is_error, cause
+        text = refused.content[0].text
+        assert "includes Y34" in text and EXTERNAL_CAUSES_SENTENCE in text and "Ask for V01-Y89" in text, cause
+    # All external causes, in one range or in two that join, are answered without the caveat.
+    for cause in ("V01-Y89", "V01-X59,X60-Y89"):
+        whole = (
+            await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": cause})
+        ).structured_content
+        assert whole["total"] == 9 and not any("Y34" in c for c in whole["source"]["caveats"]), cause
+    # Where Y34 holds no deaths of the requested sex, there is nothing to refuse.
+    female = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": "Y34", "sex": "FEMALE"})
+    assert not female.is_error and female.structured_content["total"] == 0
+    # Without the lump, Y34 is an ordinary code.
+    kaz = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "Y10-Y34"})
+    assert not kaz.is_error
+
+
+async def test_the_three_character_refusal_counts_the_requested_sex(wmd_files, call_tool):
+    """United Kingdom 2023, I21.9, females was refused because males reported I21 at three characters."""
+    female = await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2020, "cause": "U07.1", "sex": "FEMALE"})
+    assert not female.is_error, female.content[0].text
+    assert female.structured_content["total"] == 5
+    male = await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2020, "cause": "U07.1", "sex": "MALE"})
+    assert male.is_error
+    assert "Serbia in 2020 reports U07 only at three characters (3 deaths), for males" in male.content[0].text
+    both = await call_tool("get_deaths_by_age", {"country": "SRB", "year": 2020, "cause": "U07.1"})
+    assert both.is_error
+    assert "U07 at three characters for 3 deaths and at four characters for 5 deaths, all sexes together" in (
+        both.content[0].text
+    )
+
+
+async def test_a_code_written_with_a_detailed_list_is_read_like_the_plain_code(wmd_files, call_tool):
+    """103:U071 returned 0 for Finland 2020 where U07.1 is refused, and 104:I21 returned 0 for Kazakhstan 2019."""
+    refused = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "103:U071"})
+    assert refused.is_error and "Ask for U07 to get the whole category" in refused.content[0].text
+    heart = (
+        await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "104:I21"})
+    ).structured_content
+    assert heart["total"] == sum(KAZ_I219_M.values()) and heart["cause"]["matched"] == "ICD-10 I21 in list 104"
+    everything = (
+        await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "104:AAA"})
+    ).structured_content
+    assert everything["total"] == 102
+    other = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "103:I21"})
+    assert other.is_error and "Ask for I21 without the list prefix" in other.content[0].text
+
+
+async def test_a_bare_code_of_a_condensed_or_icd9_list_gets_the_hint(wmd_files, call_tool):
+    """CH07 for an ICD-9 year in list 09N got "Cannot read the cause", without the hint to write 09N:CH07."""
+    chapter = await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "CH07"})
+    assert chapter.is_error and "Write it with the list, as 09N:CH07" in chapter.content[0].text
+    btl = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "B27"})
+    assert btl.is_error and "as 09B:B27" in btl.content[0].text
+    unknown = await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "CH99"})
+    assert unknown.is_error and "written as 09N:<code>" in unknown.content[0].text
+    assert (
+        await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "09N:CH07"})
+    ).structured_content["total"] == 4
+
+
+async def test_a_list_101_code_without_a_row_is_refused_under_a_parent_with_unallocated_deaths(
+    wmd_files, fake_docs, call_tool
+):
+    """Turkmenistan 1999 returned 0 for C50 and ten other codes, while Neoplasms held 704 deaths outside its parts."""
+    for cause, parent, gap in (("C15-C97", "1026 (Tumour group)", 15), ("101:1046", "1026 (Tumour group)", 15)):
+        refused = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 1999, "cause": cause})
+        assert refused.is_error, cause
+        text = refused.content[0].text
+        assert "Turkmenistan in 1999 has no row for list 101 code 1046 (Tumour part B" in text, cause
+        assert f"the row of {parent} holds {gap} deaths (all sexes together) that none of its" in text, cause
+        assert f"between 0 and {gap}" in text and "Ask for 101:1026" in text, cause
+    # A chapter without a row is checked against the all-causes row.
+    chapter = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 1999, "cause": "I00-I99"})
+    assert chapter.is_error and "1000 (all causes) holds 10 deaths" in chapter.content[0].text
+    # A code whose own row exists is answered.
+    part_a = (
+        await call_tool("get_deaths_by_age", {"country": "TKM", "year": 1999, "cause": "C00-C14"})
+    ).structured_content
+    assert part_a["total"] == 5
+    # Where the parent row equals the sum of its parts, a missing row is counted as zero as before.
+    zero = (
+        await call_tool("get_deaths_by_age", {"country": "AND", "year": 2013, "cause": "101:1027"})
+    ).structured_content
+    assert zero["total"] == 0

@@ -51,6 +51,12 @@ ALL_CAUSES = {
     "UE1": "CH00",
 }
 SEXES = {"MALE": ("1",), "FEMALE": ("2",), "ALL": ("1", "2", "9")}
+ALL_SEXES = SEXES["ALL"]
+
+
+def sex_words(sexes: tuple[str, ...]) -> str:
+    """How a refusal names the sexes it counted: "for males", "for females" or "all sexes together"."""
+    return {("1",): "for males", ("2",): "for females"}.get(tuple(sexes), "all sexes together")
 
 
 def _deaths_column_ages(n: int) -> tuple[int, int | None]:
@@ -367,20 +373,36 @@ def inside_external_causes(spec: str) -> tuple[bool, bool]:
     return any(inside), all(inside)
 
 
+def _categories(first: tuple[str, int], last: tuple[str, int]) -> Iterable[str]:
+    letter, number = first
+    while (letter, number) <= last:
+        yield f"{letter}{number:02d}"
+        number += 1
+        if number == 100:
+            letter, number = chr(ord(letter) + 1), 0
+
+
 def covers_external_causes(spec: str) -> bool:
-    """Whether one part of ``spec`` covers all external causes, V01 to Y89."""
-    return any(lo <= ("V", 1, -1) and ("Y", 89, 10) <= hi for _part, lo, hi in parse_ranges(spec))
+    """Whether ``spec`` covers all external causes, V01 to Y89, in one part or in several parts together."""
+    matches = icd10_matcher(spec)
+    return all(matches(code) for code in _categories(("V", 1), ("Y", 89)))
 
 
-def external_lump(rows: list[Row], icd_list: str) -> tuple[dict[str, int], int]:
-    """Deaths coded Y34 and Y349, and deaths from all external causes (V01-Y89), all sexes together.
+def touches_category(spec: str, code: str) -> bool:
+    """Whether any part of ``spec`` includes the three-character category ``code`` in whole or in part."""
+    letter, number = code[0], int(code[1:3])
+    return any(lo <= (letter, number, 10) and (letter, number, -1) <= hi for _part, lo, hi in parse_ranges(spec))
+
+
+def external_lump(rows: list[Row], icd_list: str, sexes: tuple[str, ...] = ALL_SEXES) -> tuple[dict[str, int], int]:
+    """Deaths coded Y34 and Y349, and deaths from all external causes (V01-Y89), for ``sexes`` (all by default).
 
     WHO's documentation says that Y34 and Y349 hold all external-cause deaths of a country that did not report
     detailed external causes, so a large share there means that narrower external causes cannot be counted.
     """
     lump: dict[str, int] = {}
     external = 0
-    for code, deaths in deaths_by_code(rows, icd_list).items():
+    for code, deaths in deaths_by_code(rows, icd_list, sexes).items():
         match = _ICD10.match(code)
         if match and ("V", 0) <= (match.group(1), int(match.group(2))) <= ("Y", 89):
             external += deaths
@@ -389,16 +411,18 @@ def external_lump(rows: list[Row], icd_list: str) -> tuple[dict[str, int], int]:
     return lump, external
 
 
-def deaths_by_code(rows: list[Row], icd_list: str) -> Counter[str]:
-    """All-ages deaths of every cause code of ``icd_list``, all sexes together."""
+def deaths_by_code(rows: list[Row], icd_list: str, sexes: tuple[str, ...] = ALL_SEXES) -> Counter[str]:
+    """All-ages deaths of every cause code of ``icd_list`` for ``sexes`` (all sexes together by default)."""
     totals: Counter[str] = Counter()
     for r in rows:
-        if r.icd_list == icd_list:
+        if r.icd_list == icd_list and r.sex in sexes:
             totals[r.cause] += r.deaths[0] or 0
     return totals
 
 
-def _three_character_refusal(spec: str, partial: list[str], totals: Counter[str], where: str) -> SourceError:
+def _three_character_refusal(
+    spec: str, partial: list[str], totals: Counter[str], where: str, sexes: tuple[str, ...] = ALL_SEXES
+) -> SourceError:
     """The refusal for a request that splits a category which the country reports at three characters."""
     described = []
     for code in partial:
@@ -411,7 +435,7 @@ def _three_character_refusal(spec: str, partial: list[str], totals: Counter[str]
             described.append(f"{code} only at three characters ({totals[code]:,} deaths)")
     whole = "the whole category" if len(partial) == 1 else "the whole categories"
     return SourceError(
-        f"{where} reports {' and '.join(described)}, all sexes together, so {spec.strip().upper()} cannot be counted "
+        f"{where} reports {' and '.join(described)}, {sex_words(sexes)}, so {spec.strip().upper()} cannot be counted "
         f"exactly. Ask for {', '.join(partial)} to get {whole}. list_mortality_causes shows every code that is "
         "present."
     )
@@ -445,20 +469,52 @@ def all_cause_rows(rows: list[Row], icd_list: str) -> list[Row]:
     return [r for r in rows if r.icd_list == icd_list and r.cause == code] if code else []
 
 
+def plain_icd10(cause: str, icd_list: str) -> str | None:
+    """The ICD-10 request in ``cause``, or None for "all" and for a code of a condensed list.
+
+    A code written with a detailed list, such as "103:U071", is the ICD-10 code U071, so it is read like the plain
+    code and gets the same refusals. Only the all-causes code AAA of these lists stays a list code.
+    """
+    spec = cause.strip()
+    if spec.lower() in ("all", "all causes", "*"):
+        return None
+    if ":" in spec:
+        wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
+        if wanted_list in DETAILED_LISTS and wanted_list == icd_list and code != "AAA":
+            return code
+        return None
+    return spec
+
+
+def _condensed_hint(spec: str, icd_list: str, codes: set[str], where: str) -> SourceError | None:
+    """The hint for a code of a condensed or ICD-9 list written without its list, such as "CH07" for "09N:CH07"."""
+    bare = spec.upper().replace(" ", "")
+    if bare in codes:
+        return SourceError(
+            f"{bare} is a code of the cause list {icd_list}, which {where} uses. Write it with the list, as "
+            f"{icd_list}:{bare}. list_mortality_causes shows the codes that are present."
+        )
+    return None
+
+
 def select_cause(
     rows: list[Row],
     icd_list: str,
     cause: str,
     list1: dict[str, dict[str, Any]] | None = None,
     where: str = "This country-year",
+    sexes: tuple[str, ...] = ALL_SEXES,
 ) -> tuple[list[Row], str]:
     """Rows of ``icd_list`` that match ``cause``; returns them with a description of the match.
 
     ``list1`` (names and ICD-10 ranges of cause list 101, from WHO's documentation) lets ICD-10 ranges be answered
-    for country-years that use the condensed list 101. ``where`` names the country and year in a refusal.
+    for country-years that use the condensed list 101. ``where`` names the country and year in a refusal, and
+    ``sexes`` are the sex codes the caller counts; the rows of the other sexes are returned too and the caller
+    filters them.
 
-    A request that splits a category which the country reports at three characters is refused, because the rows
-    cannot answer it exactly. Returning the matching four-character rows alone would give 0 or an undercount.
+    A request that splits a category which the country reports at three characters for these sexes is refused,
+    because the rows cannot answer it exactly. Returning the matching four-character rows alone would give 0 or an
+    undercount. A code written with a detailed list ("103:U071") is read like the plain ICD-10 code.
     """
     spec = cause.strip()
     in_list = [r for r in rows if r.icd_list == icd_list]
@@ -477,27 +533,54 @@ def select_cause(
     if ":" in spec:
         wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
         if wanted_list != icd_list:
-            raise SourceError(
-                f"This country-year uses cause list {icd_list}, so a code from list {wanted_list} cannot match."
+            plain = (
+                f" Ask for {code} without the list prefix."
+                if wanted_list in DETAILED_LISTS and icd_list in DETAILED_LISTS
+                else ""
             )
-        return [r for r in in_list if r.cause.upper() == code], f"code {code} of list {icd_list}"
-    matches = icd10_matcher(spec)  # also refuses an empty or unreadable cause with the usual message
+            raise SourceError(
+                f"This country-year uses cause list {icd_list}, so a code from list {wanted_list} cannot match.{plain}"
+            )
+        if icd_list in DETAILED_LISTS and code != "AAA":
+            spec = code  # an ICD-10 code; read below like the plain code
+        else:
+            found = [r for r in in_list if r.cause.upper() == code]
+            if icd_list == "101" and list1 is not None and not found:
+                from who_europe_mcp._wmd_docs import check_absent
+
+                check_absent([code], in_list, list1, sexes, where, f"101:{code}")
+            return found, f"code {code} of list {icd_list}"
+    condensed = icd_list not in DETAILED_LISTS and not (icd_list == "101" and list1 is not None)
+    if condensed and spec:
+        hint = _condensed_hint(spec, icd_list, {r.cause.upper() for r in in_list}, where)
+        if hint is not None:
+            raise hint
+    try:
+        matches = icd10_matcher(spec)  # also refuses an empty or unreadable cause with the usual message
+    except SourceError:
+        if not condensed or not spec.replace(",", "").strip():
+            raise  # an empty cause keeps its own message
+        raise _condensed_list_error(icd_list) from None
     if icd_list == "101" and list1 is not None:
         from who_europe_mcp._wmd_docs import list1_rows
 
-        return list1_rows(in_list, spec, list1)
+        return list1_rows(in_list, spec, list1, sexes=sexes, where=where)
     if icd_list not in DETAILED_LISTS:
-        raise SourceError(
-            f"This country-year reports causes in the condensed list {icd_list}, which has no detailed ICD-10 codes. "
-            f"Ask for 'all', or for a code of that list written as {icd_list}:<code> "
-            f"(list_mortality_causes shows the codes present)."
-        )
-    totals = deaths_by_code(rows, icd_list)
+        raise _condensed_list_error(icd_list)
+    totals = deaths_by_code(rows, icd_list, sexes)
     partial = [code for code in partial_categories(spec, totals) if totals[code] > 0]
     if partial:
-        raise _three_character_refusal(spec, partial, totals, where)
+        raise _three_character_refusal(spec, partial, totals, where, sexes)
     selected = [r for r in in_list if r.cause != "AAA" and matches(r.cause)]
     return selected, f"ICD-10 {spec.upper()} in list {icd_list}"
+
+
+def _condensed_list_error(icd_list: str) -> SourceError:
+    return SourceError(
+        f"This country-year reports causes in the condensed list {icd_list}, which has no detailed ICD-10 codes. "
+        f"Ask for 'all', or for a code of that list written as {icd_list}:<code> "
+        f"(list_mortality_causes shows the codes present)."
+    )
 
 
 def _groups_for(row: Row) -> list[tuple[int, int | None, int]]:
