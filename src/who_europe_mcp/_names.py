@@ -175,9 +175,9 @@ def find_cause(query: str) -> dict[str, Any] | None:
     """The Russian cause name in ``query`` with its English search words, or None.
 
     A name is found where its words stand in the query in the same order, next to each other, each word equal to
-    the name's word up to an inflection ending (:func:`same_word`). The most specific name wins ("рак легкого" over
-    "рак"). Two different names of the same length are refused with both, so that the server never picks one of two
-    candidates.
+    the name's word up to an inflection ending (:func:`same_word`). A name found inside a longer one gives way to it
+    ("рак" inside "рак легкого"). Names of two different causes are refused with both, whatever their lengths, so
+    that the server never picks one of two candidates.
     """
     query_words = normalise(query).split()
     if not query_words or not has_cyrillic(query):
@@ -191,9 +191,16 @@ def find_cause(query: str) -> dict[str, Any] | None:
                     hits.append((start, start + len(words), name, entry["search"]))
     if not hits:
         return None
-    longest = max(end - start for start, end, _, _ in hits)
-    # Shorter names inside a longer one ("рак" inside "рак печени") give way to it; equal lengths are rivals.
-    best = {search: name for start, end, name, search in hits if end - start == longest}
+    # A name whose words lie inside the words of a longer name ("рак" inside "рак печени") gives way to it. Every
+    # other name stays, so two causes are refused whatever the lengths of their names.
+    kept = [
+        hit
+        for hit in hits
+        if not any(o[0] <= hit[0] and hit[1] <= o[1] and o[1] - o[0] > hit[1] - hit[0] for o in hits)
+    ]
+    best: dict[str, str] = {}
+    for _start, _end, name, search in sorted(kept, key=lambda hit: hit[0] - hit[1]):
+        best.setdefault(search, name)
     if len(best) > 1:
         listed = "; ".join(f"{name!r} ({search})" for search, name in sorted(best.items()))
         raise SourceError(

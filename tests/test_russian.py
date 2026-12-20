@@ -109,6 +109,20 @@ async def test_a_word_that_only_starts_like_a_cause_name_finds_no_cause(who_api,
     assert _names.same_word("инсульта", "инсульт") and not _names.same_word("ракета", "рак")
 
 
+def test_two_causes_are_refused_whatever_the_length_of_their_names():
+    """'рак легкого и инсульт' returned lung cancer and dropped stroke, because the two names differ in length."""
+    for query, names in (
+        ("рак легкого и инсульт", ("рак легкого", "инсульт")),
+        ("рак и цирроз печени", ("рак", "цирроз печени")),
+        ("рак желудка и рак печени", ("рак желудка", "рак печени")),
+    ):
+        with pytest.raises(SourceError, match="more than one cause") as refused:
+            _names.find_cause(query)
+        assert all(repr(name) in str(refused.value) for name in names), query
+    # Two names of one cause are no rivals.
+    assert _names.find_cause("вич и спид")["searched_as"] == "AIDS/HIV"
+
+
 def test_cause_names_prefer_the_most_specific_one():
     assert _names.find_cause("рак легкого у мужчин")["searched_as"] == "malignant neoplasm trachea bronchus lung"
     assert _names.find_cause("онкологические заболевания")["searched_as"] == "malignant neoplasms"
