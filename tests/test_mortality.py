@@ -638,6 +638,18 @@ async def test_a_code_written_with_a_detailed_list_is_read_like_the_plain_code(w
     assert other.is_error and "Ask for I21 without the list prefix" in other.content[0].text
 
 
+async def test_the_all_causes_code_of_another_detailed_list_gets_a_hint_that_works(wmd_files, call_tool):
+    """103:AAA for a year in list 104 got the hint to ask for AAA without the prefix, which cannot be read."""
+    refused = await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": "103:AAA"})
+    text = refused.content[0].text
+    assert refused.is_error and "Ask for 'all' or 104:AAA." in text and "without the list prefix" not in text
+    for cause in ("all", "104:AAA"):
+        followed = (
+            await call_tool("get_deaths_by_age", {"country": "KAZ", "year": 2019, "cause": cause})
+        ).structured_content
+        assert followed["total"] == 102, cause
+
+
 async def test_a_bare_code_of_a_condensed_or_icd9_list_gets_the_hint(wmd_files, fake_docs, call_tool):
     """CH07 for an ICD-9 year in list 09N got "Cannot read the cause", without the hint to write 09N:CH07."""
     chapter = await call_tool("get_deaths_by_age", {"country": "UZB", "year": 1995, "cause": "CH07"})

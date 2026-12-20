@@ -572,11 +572,14 @@ def select_cause(
     if ":" in spec:
         wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
         if wanted_list != icd_list:
-            plain = (
-                f" Ask for {code} without the list prefix."
-                if wanted_list in DETAILED_LISTS and icd_list in DETAILED_LISTS
-                else ""
-            )
+            plain = ""
+            if wanted_list in DETAILED_LISTS and icd_list in DETAILED_LISTS:
+                # AAA alone cannot be read, so the all-causes code is offered with the list of the country-year.
+                plain = (
+                    f" Ask for 'all' or {icd_list}:AAA."
+                    if code == "AAA"
+                    else f" Ask for {code} without the list prefix."
+                )
             raise SourceError(
                 f"This country-year uses cause list {icd_list}, so a code from list {wanted_list} cannot match.{plain}"
             )
