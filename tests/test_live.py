@@ -260,3 +260,29 @@ async def test_data_quality_for_kazakhstan_georgia_and_austria(call_tool):
     aut = (await call_tool("get_data_quality", {"country": "AUT", "years": "2010-2024"})).structured_content
     labels = [f["labels"] for y in aut["years"] for f in y["coding_shift_flags"]]
     assert labels and all(label == ["expected: COVID-19"] for label in labels)
+
+
+async def test_russian_names_notes_and_aliases(call_tool):
+    """Checked on 2026-12-21 against the Data Warehouse with lang=RU."""
+    from who_europe_mcp import _names
+
+    countries = (await call_tool("list_countries", {"language": "ru"})).structured_content
+    assert {c["code"]: c["short_name"] for c in countries["countries"]}["KGZ"] == "Кыргызстан"
+    found = (
+        await call_tool("search_measures", {"query": "численность населения", "language": "ru"})
+    ).structured_content
+    assert "HFA_1" in [m["code"] for m in found["matches"]]
+    meta = (await call_tool("get_measure_metadata", {"measure_code": "HFA_221", "language": "ru"})).structured_content
+    assert meta["full_name"].lower().startswith("скс бронхит") and meta["api_full_name"].startswith("Ронхит")
+    hfamdb = (
+        await call_tool("get_measure_metadata", {"measure_code": "HFAMDB_113", "language": "ru"})
+    ).structured_content
+    assert "language_note" in hfamdb
+    kgz = (await call_tool("get_deaths_by_age", {"country": "Кыргызстан", "year": 2019})).structured_content
+    assert kgz["country"]["iso3"] == "KGZ"
+    # Every Russian cause name finds at least one HFA-MDB measure through its English search words.
+    for entry in _names._data(_names.CAUSES_FILE)["causes"]:
+        data = (
+            await call_tool("search_measures", {"query": entry["search"], "data_set": "HFAMDB", "limit": 1})
+        ).structured_content
+        assert data["match_mode"] == "all_words" and data["matches"], entry["search"]
