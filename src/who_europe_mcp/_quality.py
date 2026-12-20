@@ -23,14 +23,16 @@ from who_europe_mcp._http import SourceError
 METHOD_URL = "https://github.com/IskakovDamir/coding-shifts/blob/main/METHOD.md"
 METHOD_CITATION = (
     "Iskakov D. Sudden shifts in cause-of-death coding across the WHO European Region: method. coding-shifts, "
-    f"written 2026-12-08, amended 2026-12-09. {METHOD_URL}"
+    f"written 2026-12-08, amended 2026-12-09 and 2026-12-21. {METHOD_URL}"
 )
 # The chapters and thresholds of METHOD.md, fixed there before any data were pulled.
 CHAPTERS = [
     "A00-B99", "C00-D48", "D50-D89", "E00-E90", "F00-F99", "G00-G99", "H00-H59", "H60-H95", "I00-I99", "J00-J99",
     "K00-K93", "L00-L99", "M00-M99", "N00-N99", "O00-O99", "P00-P96", "Q00-Q99", "R00-R99", "V01-Y98", "U00-U99",
 ]  # fmt: skip
-METHOD_LISTS = ("101", "103", "104")
+# Lists 101, 103 and 104 are named in the Data section of METHOD.md, and its amendment of 2026-12-21 admits list 10M
+# (the Netherlands 1996-1999 and Sweden 1997-1998), which added no flag.
+METHOD_LISTS = ("101", "103", "104", "10M")
 STEP_MIN = 0.02
 STEP_RELATIVE = 0.5
 DRIFT_MIN = 0.05

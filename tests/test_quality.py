@@ -31,6 +31,15 @@ PART4 = [
     row("4055", 2014, "104", "X599", 1, "00", {20: 5}),
     row("4055", 2014, "104", "I219", 1, "00", {20: 835}),
 ]
+# Estonia 1999 and 2000 in the detailed list 10M, which the amendment of 2026-12-21 to METHOD.md admits.
+PART1 = [
+    row("4055", 1999, "10M", "AAA", 1, "00", {20: 1000}),
+    row("4055", 1999, "10M", "G934", 1, "00", {20: 10}),
+    row("4055", 1999, "10M", "I219", 1, "00", {20: 990}),
+    row("4055", 2000, "10M", "AAA", 1, "00", {20: 1000}),
+    row("4055", 2000, "10M", "G934", 1, "00", {20: 100}),
+    row("4055", 2000, "10M", "I219", 1, "00", {20: 900}),
+]
 # Estonia 1995 in the ICD-9 Basic Tabulation List.
 ICD9 = [
     row("4055", 1995, "09B", "B00", 1, "00", {20: 100}),
@@ -49,6 +58,7 @@ def quality_files(monkeypatch):
 
     served = {f"{name}.zip": zipped(name, []) for name in _wmd.ALL_FILES}
     served |= {
+        "morticd10_part1.zip": zipped("Morticd10_part1", PART1),
         "morticd10_part3.zip": zipped("Morticd10_part3", PART3),
         "morticd10_part4.zip": zipped("Morticd10_part4", PART4),
         "morticd09.zip": zipped("Morticd09", ICD9),
@@ -141,7 +151,7 @@ async def test_icd9_years_and_years_without_data(quality_files, call_tool):
     year = data["years"][0]
     assert year["icd_list"] == "09B" and year["ill_defined"]["deaths"] == 7 and year["ill_defined"]["share"] == 0.07
     assert year["garbage_codes"]["deaths"] is None and "ICD-10 codes" in year["garbage_codes"]["note"]
-    assert year["coding_shift_flags"] is None and "lists 101, 103 and 104" in year["coding_shift_note"]
+    assert year["coding_shift_flags"] is None and "lists 101, 103, 104 and 10M" in year["coding_shift_note"]
 
 
 async def test_wrong_years_are_explained(quality_files, call_tool):
@@ -151,6 +161,17 @@ async def test_wrong_years_are_explained(quality_files, call_tool):
     assert too_many.is_error and "at most 60 years" in too_many.content[0].text
     unreadable = await call_tool("get_data_quality", {"country": "EST", "years": "last decade"})
     assert unreadable.is_error and "Cannot read the year specification" in unreadable.content[0].text
+
+
+async def test_list_10m_is_in_the_scope_of_the_method(quality_files, call_tool):
+    """METHOD.md admits list 10M since its amendment of 2026-12-21, so its years get flags like lists 103 and 104."""
+    data = (await call_tool("get_data_quality", {"country": "EST", "years": "1999-2000"})).structured_content
+    by_year = {y["year"]: y for y in data["years"]}
+    assert by_year[1999]["coding_shift_flags"] == [] and "coding_shift_note" not in by_year[1999]
+    flags = by_year[2000]["coding_shift_flags"]
+    assert [(f["chapter"], f["kind"], f["change_points"]) for f in flags] == [("G00-G99", "step", 9.0)]
+    assert flags[0]["labels"] == [] and flags[0]["from_list"] == flags[0]["to_list"] == "10M"
+    assert "amended 2026-12-09 and 2026-12-21" in data["definitions"]["coding_shift_flags"]["method"]
 
 
 def test_the_thresholds_of_the_method():

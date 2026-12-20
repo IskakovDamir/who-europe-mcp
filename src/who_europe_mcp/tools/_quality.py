@@ -167,7 +167,8 @@ async def get_data_quality(
         else:
             entry["coding_shift_flags"] = None
             entry["coding_shift_note"] = (
-                f"The coding-shifts method covers the ICD-10 lists 101, 103 and 104, and this year uses list {icd_list}."
+                "The coding-shifts method covers the ICD-10 lists 101, 103, 104 and 10M (10M since its amendment of "
+                f"2026-12-21), and this year uses list {icd_list}."
             )
         if total is None:
             entry["note"] = "This year has no all-causes row in the files, so no share can be given."
