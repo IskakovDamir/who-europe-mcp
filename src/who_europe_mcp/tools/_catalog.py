@@ -162,7 +162,7 @@ async def search_measures(
     ones are read as Cyrillic on both sides. HFA-MDB measures have no Russian names, so a common Russian cause name
     in the query (ишемическая болезнь сердца, инсульт, туберкулез, ДТП and others) is also searched with its
     English words, in either language; ``query_resolved`` says what it was searched as. A query that names two
-    different causes is refused instead of guessing one.
+    different causes is refused with both names.
 
     Example call: search_measures(query="ischaemic heart disease deaths", data_set="HFAMDB")
     """

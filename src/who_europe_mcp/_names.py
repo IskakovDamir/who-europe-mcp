@@ -120,7 +120,9 @@ def resolve_name(text: str, tables: list[dict[str, dict[str, str]]]) -> dict[str
             continue
         if len(codes) > 1:
             listed = "; ".join(f"{code} ({where})" for code, where in sorted(codes.items()))
-            raise SourceError(f"The name {text!r} fits more than one country: {listed}. Give the ISO3 code instead.")
+            raise SourceError(
+                f"The name {text!r} fits more than one country: {listed}. Give the ISO3 code of the one you mean."
+            )
         code, where = next(iter(codes.items()))
         return {"input": text, "code": code, "matched": where}
     return None
