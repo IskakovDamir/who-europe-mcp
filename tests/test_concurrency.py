@@ -85,7 +85,9 @@ def test_processes_that_share_an_empty_cache_all_get_the_file(raw_file_server, i
     results = [(child.wait(timeout=120), *child.communicate()) for child in children]
     failures = [stderr.strip().splitlines()[-1] for code, _stdout, stderr in results if code != 0]
     assert failures == []
-    assert len(served) == PROCESSES  # every process found the cache empty and downloaded the file itself
+    # A process that starts late may find the file already in the cache, so at least one download is enough; what
+    # matters is that every process read the complete file.
+    assert 1 <= len(served) <= PROCESSES
     for _code, stdout, _stderr in results:
         assert json.loads(stdout) == {"rows": 2, "deaths": 12, "bytes": size}
     folder = isolated_cache / "who-mortality-database"
