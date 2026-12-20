@@ -161,7 +161,9 @@ async def get_deaths_by_age(
     A request that the files cannot answer exactly is refused, and the refusal names what to ask for instead. This
     happens for a code or range with a fourth character, such as "U07.1-U07.2", where the country reports that
     category at three characters; for a narrower external cause whose deaths the country reports only under Y34 or
-    Y349; and for a year the country does not have, where the error lists the years it has. Where Y34 or Y349 hold
+    Y349, and for a range that holds Y34 with other codes there (Y34 alone is answered with WHO's caveat); for a bare
+    code such as "B00" that is ICD-10 and also a code of the condensed list in use, where the refusal names both
+    meanings; and for a year the country does not have, where the error lists the years it has. Where Y34 or Y349 hold
     most external-cause deaths, a narrower external cause that has deaths of its own is answered with WHO's
     statement on these codes in ``source.caveats``. ``retrieved_at`` in ``source`` is the time the raw file was
     downloaded from WHO.

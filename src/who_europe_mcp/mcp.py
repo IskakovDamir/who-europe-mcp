@@ -10,7 +10,9 @@ INSTRUCTIONS = (
     "language='ru' for Russian names and notes. Every result carries a `source` block with the data set, "
     "URL, the time the data were retrieved from WHO, data version, citation and WHO's caveats; quote it when you "
     "report numbers. When the files cannot answer a request exactly, a tool refuses and names the code or the "
-    "years to ask for, so follow that hint and do not report the refused request as zero deaths."
+    "years to ask for, so follow that hint and do not report the refused request as zero deaths. A refusal that "
+    "names a list item with the same code as an ICD-10 code describes a different cause; ask for that item only if "
+    "it is the cause the user means."
 )
 
 mcp: MCPServer = MCPServer(
