@@ -588,11 +588,19 @@ async def test_a_range_that_holds_y34_is_refused_where_y34_holds_the_external_ca
     """Y10-Y34 for Slovakia 2019 returned all 9 external-cause deaths, labelled as events of undetermined intent."""
     from who_europe_mcp._source import EXTERNAL_CAUSES_SENTENCE
 
-    for cause in ("Y10-Y34", "Y34", "103:Y34", "X85-Y35", "I20-I25,Y34"):
+    for cause in ("Y10-Y34", "X85-Y35", "I20-I25,Y34", "Y34,X60"):
         refused = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": cause})
         assert refused.is_error, cause
         text = refused.content[0].text
         assert "includes Y34" in text and EXTERNAL_CAUSES_SENTENCE in text and "Ask for V01-Y89" in text, cause
+        assert "Ask for Y34 alone" in text, cause
+    # Y34 asked for alone is a count of deaths coded Y34, answered with WHO's caveat as in 0.1.4.
+    for cause in ("Y34", "103:Y34", "Y34.0-Y34.9"):
+        exact = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2019, "cause": cause})
+        assert not exact.is_error, exact.content[0].text
+        data = exact.structured_content
+        assert data["total"] == 9 and any(EXTERNAL_CAUSES_SENTENCE in c for c in data["source"]["caveats"]), cause
+        assert any("count of deaths coded Y34 stands for external causes of every kind" in n for n in data["notes"])
     # All external causes, in one range or in two that join, are answered without the caveat.
     for cause in ("V01-Y89", "V01-X59,X60-Y89"):
         whole = (

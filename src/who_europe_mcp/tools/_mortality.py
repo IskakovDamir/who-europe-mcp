@@ -190,17 +190,21 @@ async def get_deaths_by_age(
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
     lumped = None
+    y34_only = False
     icd10 = _wmd.plain_icd10(cause, icd_list)
     if icd10 is not None:
         some_external, all_external = _wmd.inside_external_causes(icd10)
         narrower = some_external and not _wmd.covers_external_causes(icd10)
         lumped = _external_caveat(rows, icd_list, where) if narrower else None
         lumped_here = sum(_wmd.external_lump(rows, icd_list, sexes)[0].values()) if lumped else 0
-        if lumped_here and _wmd.touches_category(icd10, "Y34"):
-            # Y34 and Y349 stand for every external cause here, so a range that holds them returns them all.
+        y34_only = _wmd.within_category(icd10, "Y34")
+        if lumped_here and _wmd.touches_category(icd10, "Y34") and not y34_only:
+            # Y34 and Y349 stand for every external cause here, so a range that holds them with other codes would
+            # return all external causes under its own label. Y34 asked for alone is answered with the caveat.
             raise SourceError(
                 f"{cause.strip().upper()} includes Y34, and in {where} Y34 and Y349 hold the external-cause deaths "
-                f"of every kind, so the count would not be a count of {cause.strip().upper()}. {lumped}"
+                f"of every kind, so the count would not be a count of {cause.strip().upper()}. Ask for Y34 alone to "
+                f"get the deaths coded there. {lumped}"
             )
         if lumped_here and all_external and aggregate["total"] == 0:
             # The deaths exist under Y34 or Y349, so a count of 0 would be wrong.
@@ -231,7 +235,13 @@ async def get_deaths_by_age(
         )
     if not selected:
         notes.append("No rows matched: either no deaths were recorded for this cause or the code is not in this list.")
-    if lumped:
+    if lumped and y34_only:
+        notes.append(
+            "Most external-cause deaths of this country-year are coded to Y34 or Y349 without detail, so this count "
+            "of deaths coded Y34 stands for external causes of every kind and not only for events of undetermined "
+            "intent. WHO's statement and the counts are in source.caveats."
+        )
+    elif lumped:
         notes.append(
             "Most external-cause deaths of this country-year are coded to Y34 or Y349 without detail, so a count for "
             "a narrower external cause is incomplete. WHO's statement and the counts are in source.caveats."

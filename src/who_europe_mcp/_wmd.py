@@ -394,6 +394,12 @@ def touches_category(spec: str, code: str) -> bool:
     return any(lo <= (letter, number, 10) and (letter, number, -1) <= hi for _part, lo, hi in parse_ranges(spec))
 
 
+def within_category(spec: str, code: str) -> bool:
+    """Whether every part of ``spec`` lies inside the three-character category ``code`` ("Y34", "Y34.9", "103:Y34")."""
+    letter, number = code[0], int(code[1:3])
+    return all((letter, number, -1) <= lo and hi <= (letter, number, 10) for _part, lo, hi in parse_ranges(spec))
+
+
 def external_lump(rows: list[Row], icd_list: str, sexes: tuple[str, ...] = ALL_SEXES) -> tuple[dict[str, int], int]:
     """Deaths coded Y34 and Y349, and deaths from all external causes (V01-Y89), for ``sexes`` (all by default).
 
