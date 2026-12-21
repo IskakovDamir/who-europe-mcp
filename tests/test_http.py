@@ -1,9 +1,19 @@
 import ssl
 
+import certifi
 import httpx
 import pytest
 
 from who_europe_mcp._http import HttpClient, NotFoundError, SourceError
+
+ISSUER_NOT_FOUND = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate"
+
+
+@pytest.fixture(autouse=True)
+def default_trust_store(monkeypatch):
+    # The TLS advice depends on these variables, so each test starts without them.
+    monkeypatch.delenv("SSL_CERT_FILE", raising=False)
+    monkeypatch.delenv("SSL_CERT_DIR", raising=False)
 
 
 def client_for(handler):
@@ -94,6 +104,37 @@ async def test_tls_failure_names_missing_intermediate_and_its_fix():
     assert "set SSL_CERT_FILE to that file" in message
     assert "`python -m certifi`" in message
     assert "never turns certificate verification off" in message
+
+
+@pytest.mark.asyncio
+async def test_tls_failure_names_the_certifi_bundle_when_no_variable_is_set():
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert f"the installed certifi bundle, version {certifi.__version__}" in message
+    assert "since neither SSL_CERT_FILE nor SSL_CERT_DIR is set" in message
+    assert "pip install -U certifi" in message
+
+
+@pytest.mark.asyncio
+async def test_tls_failure_names_the_file_in_ssl_cert_file_in_place_of_certifi(monkeypatch, tmp_path):
+    bundle = tmp_path / "company-bundle.pem"
+    bundle.write_text("")
+    monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert f"trusts the certificates in {bundle}, the file named in SSL_CERT_FILE" in message
+    assert "an upgrade of certifi changes nothing here" in message
+    assert f"put it in PEM form at the end of {bundle}" in message
+    assert "pip install -U certifi" not in message
+    assert "version" not in message
+
+
+@pytest.mark.asyncio
+async def test_tls_failure_names_the_directory_in_ssl_cert_dir_in_place_of_certifi(monkeypatch, tmp_path):
+    monkeypatch.setenv("SSL_CERT_DIR", str(tmp_path))
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert f"trusts the certificates in {tmp_path}, the directory named in SSL_CERT_DIR" in message
+    assert "an upgrade of certifi changes nothing here" in message
+    assert f"no longer reads {tmp_path}" in message
+    assert "pip install -U certifi" not in message
 
 
 @pytest.mark.asyncio

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import ssl
 from typing import Any
 
@@ -57,20 +58,55 @@ _OUTSIDE_VALIDITY = ("certificate has expired", "certificate is not yet valid")
 _HOSTNAME_MISMATCH = "hostname mismatch"
 
 
+def _trust_store() -> tuple[str, str]:
+    """Return the kind and the path of the certificates that httpx trusts by default.
+
+    httpx reads SSL_CERT_FILE, then SSL_CERT_DIR, when ``trust_env`` is on (the default, kept by HttpClient),
+    and falls back to the certifi bundle.
+    """
+    cert_file = os.environ.get("SSL_CERT_FILE", "")
+    if os.path.isfile(cert_file):
+        return "file", cert_file
+    cert_dir = os.environ.get("SSL_CERT_DIR", "")
+    if os.path.isdir(cert_dir):
+        return "dir", cert_dir
+    return "certifi", certifi.where()
+
+
 def _store_advice() -> str:
+    kind, path = _trust_store()
+    if kind == "file":
+        return (
+            f"This server trusts the certificates in {path}, the file named in SSL_CERT_FILE, in place of the "
+            "certifi bundle, so an upgrade of certifi changes nothing here. "
+        )
+    if kind == "dir":
+        return (
+            f"This server trusts the certificates in {path}, the directory named in SSL_CERT_DIR, in place of the "
+            "certifi bundle, so an upgrade of certifi changes nothing here. "
+        )
     return (
         f"This server trusts the installed certifi bundle, version {certifi.__version__}, "
-        "or the file named in SSL_CERT_FILE when that variable is set. "
+        "since neither SSL_CERT_FILE nor SSL_CERT_DIR is set. "
         "If the bundle is old, upgrade it with `pip install -U certifi` (or reinstall this package) and try again. "
     )
 
 
 def _add_certificate_advice() -> str:
-    return (
+    kind, path = _trust_store()
+    if kind == "file":
+        return (
+            f"To add a certificate, put it in PEM form at the end of {path}, or at the end of a copy of that file "
+            "that SSL_CERT_FILE then names. "
+        )
+    advice = (
         "To add a certificate, write a file that holds the certifi bundle (`python -m certifi` prints its path) "
         "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file in the environment "
         "of this server, for example in the env block of the MCP client configuration. "
     )
+    if kind == "dir":
+        advice += f"The server then reads that file and no longer reads {path}. "
+    return advice
 
 
 def _issuer_not_found_advice(host: str) -> str:
@@ -79,7 +115,7 @@ def _issuer_not_found_advice(host: str) -> str:
         "The first is a root store that lacks the root certificate of the host's chain. "
         + _store_advice()
         + "A proxy, antivirus program or company network that intercepts TLS signs with its own root, "
-        "which certifi does not hold: use a network without the interception, "
+        "which this store lacks unless someone added it: use a network without the interception, "
         "or add that root certificate as described at the end. "
         "The second cause is a host that sends its certificate without the intermediate certificate "
         "that links it to a root. Browsers often fill in a missing intermediate and Python does not, "
