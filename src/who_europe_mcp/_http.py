@@ -61,9 +61,11 @@ _HOSTNAME_MISMATCH = "hostname mismatch"
 def _trust_store() -> tuple[str, str]:
     """Return the kind and the path of the certificates that httpx trusts by default.
 
-    httpx 0.29 reads SSL_CERT_FILE, then SSL_CERT_DIR, when ``trust_env`` is on (the default, kept by HttpClient),
-    and falls back to the certifi bundle. It takes a variable as soon as it is set and not empty, without checking
-    the path, so a directory in SSL_CERT_DIR that does not exist leaves no trusted certificates.
+    httpx 0.28 and 0.29 read SSL_CERT_FILE, then SSL_CERT_DIR, when ``trust_env`` is on (the default, kept by
+    HttpClient), and fall back to the certifi bundle. They take a variable as soon as it is set and not empty, without
+    checking the path. A file in SSL_CERT_FILE that cannot be loaded stops the client from being built (see
+    ``client_setup_error_message``), and a directory in SSL_CERT_DIR that does not exist leaves no trusted
+    certificates. OpenSSL finds certificates in that directory only under their hashed names.
     """
     cert_file = os.environ.get("SSL_CERT_FILE", "")
     if cert_file:
@@ -76,16 +78,11 @@ def _trust_store() -> tuple[str, str]:
 
 def _store_advice() -> str:
     kind, path = _trust_store()
-    if kind == "file" and not os.path.isfile(path):
-        return (
-            f"SSL_CERT_FILE is set to {path}, which is not a file on this machine, so this server reads no "
-            "certificates from it. Set SSL_CERT_FILE to a file of certificates in PEM form, or unset it. "
-        )
     if kind == "dir" and not os.path.isdir(path):
         return (
             f"SSL_CERT_DIR is set to {path}, which is not a directory on this machine, so this server reads no "
-            "certificates from it. Set SSL_CERT_DIR to a directory of certificates, or unset it so that the server "
-            "uses the certifi bundle. "
+            "certificates from it. Set SSL_CERT_DIR to a directory of certificates prepared with `openssl rehash`, "
+            "or unset it so that the server uses the certifi bundle. "
         )
     if kind == "file":
         return (
@@ -95,12 +92,33 @@ def _store_advice() -> str:
     if kind == "dir":
         return (
             f"This server trusts the certificates in {path}, the directory named in SSL_CERT_DIR, in place of the "
-            "certifi bundle, so an upgrade of certifi changes nothing here. "
+            "certifi bundle, so an upgrade of certifi changes nothing here. OpenSSL finds a certificate in that "
+            "directory only under its hashed name, which `openssl rehash` creates. "
         )
     return (
         f"This server trusts the installed certifi bundle, version {certifi.__version__}, "
         "since neither SSL_CERT_FILE nor SSL_CERT_DIR is set. "
         "If the bundle is old, upgrade it with `pip install -U certifi` (or reinstall this package) and try again. "
+    )
+
+
+def client_setup_error_message(exc: OSError) -> str:
+    """Explain an error raised while the HTTP client loads its trusted certificates, before any request."""
+    kind, path = _trust_store()
+    detail = f"{type(exc).__name__}: {exc}"
+    if kind != "file":
+        return f"This server could not set up its HTTP client, and no request was sent ({detail})."
+    if not os.path.exists(path):
+        problem = "which does not exist on this machine"
+    elif os.path.isdir(path):
+        problem = "which is a directory"
+    else:
+        problem = "which this server could not load as certificates in PEM form"
+    return (
+        f"This server could not set up TLS, and no request was sent, because SSL_CERT_FILE is set to {path}, "
+        f"{problem} ({detail}). Set SSL_CERT_FILE to a file of certificates in PEM form, for example a copy of "
+        f"this server's certifi bundle ({certifi.where()}) with the certificate you need added at the end, "
+        "or unset it so that the server uses the certifi bundle."
     )
 
 
@@ -217,12 +235,15 @@ class HttpClient:
         self._transport = transport
 
     def _client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            timeout=self._timeout,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-            transport=self._transport,
-            follow_redirects=True,
-        )
+        try:
+            return httpx.AsyncClient(
+                timeout=self._timeout,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                transport=self._transport,
+                follow_redirects=True,
+            )
+        except OSError as exc:  # ssl.SSLError is an OSError; httpx loads SSL_CERT_FILE here
+            raise SourceError(client_setup_error_message(exc)) from exc
 
     async def get_json(self, url: str, params: dict[str, str] | None = None) -> Any:
         """GET ``url`` and decode JSON, retrying timeouts, connection errors and 429/5xx answers."""

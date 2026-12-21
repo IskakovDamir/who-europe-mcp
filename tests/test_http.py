@@ -1,10 +1,11 @@
 import ssl
+from pathlib import Path
 
 import certifi
 import httpx
 import pytest
 
-from who_europe_mcp._http import HttpClient, NotFoundError, SourceError
+from who_europe_mcp._http import HttpClient, NotFoundError, SourceError, client_setup_error_message
 
 ISSUER_NOT_FOUND = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate"
 
@@ -114,7 +115,7 @@ async def test_tls_failure_names_the_certifi_bundle_when_no_variable_is_set():
 @pytest.mark.asyncio
 async def test_tls_failure_names_the_file_in_ssl_cert_file_in_place_of_certifi(monkeypatch, tmp_path):
     bundle = tmp_path / "company-bundle.pem"
-    bundle.write_text("")
+    bundle.write_text(Path(certifi.where()).read_text())
     monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
     message = await tls_failure_message(ISSUER_NOT_FOUND)
     assert f"trusts the certificates in {bundle}, the file named in SSL_CERT_FILE" in message
@@ -129,6 +130,7 @@ async def test_tls_failure_names_the_directory_in_ssl_cert_dir_in_place_of_certi
     monkeypatch.setenv("SSL_CERT_DIR", str(tmp_path))
     message = await tls_failure_message(ISSUER_NOT_FOUND)
     assert f"trusts the certificates in {tmp_path}, the directory named in SSL_CERT_DIR" in message
+    assert "only under its hashed name, which `openssl rehash` creates" in message
     assert "an upgrade of certifi changes nothing here" in message
     assert f"no longer reads {tmp_path}" in message
     assert "pip install -U certifi" not in message
@@ -138,7 +140,7 @@ async def test_tls_failure_names_the_directory_in_ssl_cert_dir_in_place_of_certi
 async def test_tls_failure_names_ssl_cert_file_when_both_variables_are_set(monkeypatch, tmp_path):
     # httpx reads SSL_CERT_FILE before SSL_CERT_DIR, so the directory is out of use when both are set.
     bundle = tmp_path / "company-bundle.pem"
-    bundle.write_text("")
+    bundle.write_text(Path(certifi.where()).read_text())
     cert_dir = tmp_path / "certs"
     cert_dir.mkdir()
     monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
@@ -158,6 +160,7 @@ async def test_tls_failure_says_that_ssl_cert_dir_names_no_directory(monkeypatch
     monkeypatch.setenv("SSL_CERT_DIR", str(missing))
     message = await tls_failure_message(ISSUER_NOT_FOUND)
     assert f"SSL_CERT_DIR is set to {missing}, which is not a directory on this machine" in message
+    assert "a directory of certificates prepared with `openssl rehash`" in message
     assert "this server reads no certificates from it" in message
     assert "or unset it so that the server uses the certifi bundle" in message
     assert "neither SSL_CERT_FILE nor SSL_CERT_DIR is set" not in message
@@ -166,17 +169,49 @@ async def test_tls_failure_says_that_ssl_cert_dir_names_no_directory(monkeypatch
     assert "set SSL_CERT_FILE to that file" in message
 
 
+async def setup_failure_message(url="https://127.0.0.1:9/"):
+    # A real client, with no mock transport, so that httpx loads SSL_CERT_FILE as it does in the server.
+    # The client fails while it is built, so no request is sent and the test needs no network.
+    with pytest.raises(SourceError) as info:
+        await HttpClient(retries=1, backoff=0).get(url)
+    return str(info.value)
+
+
 @pytest.mark.asyncio
-async def test_tls_failure_says_that_ssl_cert_file_names_no_file(monkeypatch, tmp_path):
-    missing = tmp_path / "missing.pem"
-    monkeypatch.setenv("SSL_CERT_FILE", str(missing))
-    message = await tls_failure_message(ISSUER_NOT_FOUND)
-    assert f"SSL_CERT_FILE is set to {missing}, which is not a file on this machine" in message
-    assert "this server reads no certificates from it" in message
-    assert "neither SSL_CERT_FILE nor SSL_CERT_DIR is set" not in message
-    assert "pip install -U certifi" not in message
-    assert f"at the end of {missing}" not in message
-    assert "set SSL_CERT_FILE to that file" in message
+@pytest.mark.parametrize(
+    ("make", "problem"),
+    [
+        (lambda tmp_path: tmp_path / "missing.pem", "which does not exist on this machine"),
+        (lambda tmp_path: tmp_path, "which is a directory"),
+        (lambda tmp_path: _write(tmp_path / "empty.pem", ""), "which this server could not load as certificates"),
+        (lambda tmp_path: _write(tmp_path / "junk.pem", "not a certificate\n"), "which this server could not load"),
+    ],
+)
+async def test_ssl_cert_file_that_cannot_be_loaded_names_the_variable_and_sends_nothing(
+    monkeypatch, tmp_path, make, problem
+):
+    path = make(tmp_path)
+    monkeypatch.setenv("SSL_CERT_FILE", str(path))
+    message = await setup_failure_message()
+    assert f"SSL_CERT_FILE is set to {path}, {problem}" in message
+    assert "no request was sent" in message
+    assert f"this server's certifi bundle ({certifi.where()})" in message
+    assert "or unset it so that the server uses the certifi bundle" in message
+
+
+@pytest.mark.asyncio
+async def test_a_loadable_ssl_cert_file_builds_the_client(monkeypatch, tmp_path):
+    bundle = _write(tmp_path / "bundle.pem", Path(certifi.where()).read_text())
+    monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
+    client = HttpClient()._client()
+    await client.aclose()
+
+
+def test_client_setup_error_without_ssl_cert_file_keeps_the_original_error():
+    message = client_setup_error_message(PermissionError(13, "Permission denied"))
+    assert message.startswith("This server could not set up its HTTP client, and no request was sent")
+    assert "PermissionError" in message
+    assert "SSL_CERT_FILE" not in message
 
 
 @pytest.mark.asyncio
@@ -260,3 +295,8 @@ async def test_non_json_answer_is_reported():
 
     with pytest.raises(SourceError, match="did not return JSON"):
         await client_for(handler).get_json("https://example.test/x")
+
+
+def _write(path, text):
+    path.write_text(text)
+    return path
