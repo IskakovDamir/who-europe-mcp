@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+Errors:
+
+- The error for a failed TLS certificate check advised only an upgrade of certifi. A host that sends its certificate without its intermediate certificate gives the same OpenSSL text ("unable to get local issuer certificate"), and so does a proxy or company network that intercepts TLS and signs with its own root. The message now names both causes and what to do for each: upgrade certifi, use a network without the interception, wait until the host sends its full chain, or set `SSL_CERT_FILE` to a file that holds the certifi bundle followed by the missing certificate. It gives the `openssl s_client` command that lists the certificates reaching the machine, and it says that browsers often fill in a missing intermediate while Python does not, so a site can open in a browser and fail in the server. Certificate verification stays on. A local check on 2026-12-21 with a test root, an intermediate and a server that sent only its own certificate gave the same error text as a root store without the root, and a file in `SSL_CERT_FILE` with the intermediate added made the request succeed through the server's HTTP client (httpx 0.29.0). This closes the known limit of 0.1.5 on the TLS error, and an offline test fails without the change.
+
 ## 0.1.5 (2026-12-21)
 
 This version closes the known limits of 0.1.4 and the other open points of the second review of its fixes, and adds a data-quality tool and Russian support.
