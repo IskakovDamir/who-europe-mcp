@@ -112,7 +112,7 @@ def _add_certificate_advice() -> str:
             "that SSL_CERT_FILE then names. "
         )
     advice = (
-        "To add a certificate, write a file that holds the certifi bundle (`python -m certifi` prints its path) "
+        f"To add a certificate, write a file that holds this server's certifi bundle ({certifi.where()}) "
         "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file in the environment "
         "of this server, for example in the env block of the MCP client configuration. "
     )

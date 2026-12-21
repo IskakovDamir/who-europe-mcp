@@ -95,7 +95,9 @@ async def test_tls_failure_names_missing_intermediate_and_its_fix():
     assert "sends its certificate without the intermediate certificate that links it to a root" in message
     assert "Browsers often fill in a missing intermediate and Python does not" in message
     assert "wait until the host sends its full chain" in message
-    assert "write a file that holds the certifi bundle (`python -m certifi` prints its path)" in message
+    # The path comes from the server's own certifi: `python -m certifi` in a shell may run another interpreter.
+    assert f"write a file that holds this server's certifi bundle ({certifi.where()}) followed by" in message
+    assert "python -m certifi" not in message
     assert "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file" in message
     assert "in the env block of the MCP client configuration" in message
     assert message.endswith("This server never turns certificate verification off.")
