@@ -9,5 +9,13 @@
  "/measures/HFAMDB_113?output=metadata,notes,data_sets,dimensions,classifications": "07_measures_HFAMDB_113.json",
  "/measures/HFAMDB_98?filter=COUNTRY:CARINFONET;YEAR:2013-2019&output=data,data_sets": "08_measures_HFAMDB_98.json",
  "/measures/HFAMDB_113?filter=COUNTRY:CARINFONET;YEAR:2009-2019;SEX:ALL&output=data,data_sets": "09_measures_HFAMDB_113.json",
- "/measures/HFAMDB_113?filter=COUNTRY_GRP:WHO_EURO;YEAR:2009-2019;SEX:ALL&output=data,data_sets": "10_measures_HFAMDB_113.json"
+ "/measures/HFAMDB_113?filter=COUNTRY_GRP:WHO_EURO;YEAR:2009-2019;SEX:ALL&output=data,data_sets": "10_measures_HFAMDB_113.json",
+ "/data_sets?lang=RU": "11_data_sets_ru.json",
+ "/data_sets/HFAMDB?lang=RU": "12_data_sets_HFAMDB_ru.json",
+ "/measures?lang=RU": "13_measures_ru.json",
+ "/countries?lang=RU": "14_countries_ru.json",
+ "/country_groups?lang=RU": "15_country_groups_ru.json",
+ "/country_groups/CARINFONET?lang=RU": "16_country_groups_CARINFONET_ru.json",
+ "/measures/HFA_275?lang=RU&output=metadata,notes,data_sets,dimensions,classifications": "17_measures_HFA_275_ru.json",
+ "/measures/HFAMDB_113?lang=RU&output=metadata,notes,data_sets,dimensions,classifications": "18_measures_HFAMDB_113_ru.json"
 }

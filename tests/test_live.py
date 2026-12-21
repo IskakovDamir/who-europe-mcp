@@ -217,3 +217,90 @@ async def test_an_unknown_measure_code_with_a_filter(call_tool):
     result = await call_tool("get_measure_data", {"measure_code": "HFAMDB_XYZ", "countries": ["KAZ"]})
     assert result.is_error
     assert "Measure 'HFAMDB_XYZ' was not found" in result.content[0].text
+
+
+async def test_the_known_limits_of_0_1_4_are_closed(call_tool):
+    """Values read from WHO's files on 2026-12-21 with who-europe-mcp 0.1.5."""
+    tkm = await call_tool("get_deaths_by_age", {"country": "TKM", "year": 1999, "cause": "C50"})
+    assert tkm.is_error and "1026 (Neoplasms) holds 704 deaths (all sexes together)" in tkm.content[0].text
+    gbr = (
+        await call_tool("get_deaths_by_age", {"country": "GBR", "year": 2023, "cause": "I21.9", "sex": "FEMALE"})
+    ).structured_content
+    assert gbr["total"] == 7946
+    svk = await call_tool("get_deaths_by_age", {"country": "SVK", "year": 2007, "cause": "Y10-Y34"})
+    assert svk.is_error and "includes Y34" in svk.content[0].text
+    prefixed = await call_tool("get_deaths_by_age", {"country": "FIN", "year": 2020, "cause": "103:U071"})
+    assert prefixed.is_error and "Ask for U07" in prefixed.content[0].text
+
+
+async def test_the_points_of_the_review_of_0_1_5(call_tool):
+    """Values read from WHO's files on 2026-12-21 after the review of 0.1.5."""
+    # B00 is herpes in ICD-10 and all causes in list 09N, which Kyrgyzstan used in 1995.
+    kgz = await call_tool("get_deaths_by_age", {"country": "KGZ", "year": 1995, "cause": "B00"})
+    text = kgz.content[0].text
+    assert kgz.is_error and "B00 was read as an ICD-10 code" in text and "('All causes' in WHO's documentation" in text
+    # Y34 alone is answered with WHO's caveat; a range that holds it with other codes is refused.
+    mne = (await call_tool("get_deaths_by_age", {"country": "MNE", "year": 2006, "cause": "Y34"})).structured_content
+    assert mne["total"] == 293 and any("Table 9" in c for c in mne["source"]["caveats"])
+    bih = (
+        await call_tool("get_deaths_by_age", {"country": "BIH", "year": 2020, "cause": "Y34", "sex": "MALE"})
+    ).structured_content
+    assert bih["total"] == 665
+    # List 10M is in the scope of the coding-shifts method since its amendment of 2026-12-21, and adds no flag.
+    nld = (await call_tool("get_data_quality", {"country": "NLD", "years": "1996-1999"})).structured_content
+    assert [y["coding_shift_flags"] for y in nld["years"]] == [[], [], [], []]
+
+
+async def test_data_quality_for_kazakhstan_georgia_and_austria(call_tool):
+    """Values read from WHO's files on 2026-12-21; the flags equal those of coding-shifts' flags.csv."""
+    kaz = (await call_tool("get_data_quality", {"country": "KAZ", "years": "2012-2013,2024"})).structured_content
+    by_year = {y["year"]: y for y in kaz["years"]}
+    assert by_year[2012]["ill_defined"]["share"] == 0.2224 and by_year[2013]["ill_defined"]["share"] == 0.0661
+    assert by_year[2013]["list_changed"] is True and by_year[2013]["icd_list"] == "103"
+    g93_2013 = next(c for c in by_year[2013]["garbage_codes"]["not_separable"] if c["code"] == "G93")
+    assert (g93_2013["deaths"], g93_2013["share"]) == (2193, 0.0161)
+    g93_2024 = next(c for c in by_year[2024]["garbage_codes"]["largest_categories"] if c["category"] == "G93")
+    assert g93_2024["category_share"] == 0.1411
+    flags = {(f["chapter"], f["kind"], f["from_year"]) for f in by_year[2013]["coding_shift_flags"]}
+    assert flags == {
+        ("G00-G99", "step", 2012),
+        ("G00-G99", "drift", 2008),
+        ("J00-J99", "step", 2012),
+        ("J00-J99", "drift", 2008),
+        ("K00-K93", "drift", 2008),
+        ("R00-R99", "step", 2012),
+    }
+    geo = (await call_tool("get_data_quality", {"country": "GEO", "years": "2010"})).structured_content
+    assert geo["years"][0]["ill_defined"]["share"] == 0.5501
+    assert ("R00-R99", "step", 2009) in {
+        (f["chapter"], f["kind"], f["from_year"]) for f in geo["years"][0]["coding_shift_flags"]
+    }
+    aut = (await call_tool("get_data_quality", {"country": "AUT", "years": "2010-2024"})).structured_content
+    labels = [f["labels"] for y in aut["years"] for f in y["coding_shift_flags"]]
+    assert labels and all(label == ["expected: COVID-19"] for label in labels)
+
+
+async def test_russian_names_notes_and_aliases(call_tool):
+    """Checked on 2026-12-21 against the Data Warehouse with lang=RU."""
+    from who_europe_mcp import _names
+
+    countries = (await call_tool("list_countries", {"language": "ru"})).structured_content
+    assert {c["code"]: c["short_name"] for c in countries["countries"]}["KGZ"] == "Кыргызстан"
+    found = (
+        await call_tool("search_measures", {"query": "численность населения", "language": "ru"})
+    ).structured_content
+    assert "HFA_1" in [m["code"] for m in found["matches"]]
+    meta = (await call_tool("get_measure_metadata", {"measure_code": "HFA_221", "language": "ru"})).structured_content
+    assert meta["full_name"].lower().startswith("скс бронхит") and meta["api_full_name"].startswith("Ронхит")
+    hfamdb = (
+        await call_tool("get_measure_metadata", {"measure_code": "HFAMDB_113", "language": "ru"})
+    ).structured_content
+    assert "language_note" in hfamdb
+    kgz = (await call_tool("get_deaths_by_age", {"country": "Кыргызстан", "year": 2019})).structured_content
+    assert kgz["country"]["iso3"] == "KGZ"
+    # Every Russian cause name finds at least one HFA-MDB measure through its English search words.
+    for entry in _names._data(_names.CAUSES_FILE)["causes"]:
+        data = (
+            await call_tool("search_measures", {"query": entry["search"], "data_set": "HFAMDB", "limit": 1})
+        ).structured_content
+        assert data["match_mode"] == "all_words" and data["matches"], entry["search"]

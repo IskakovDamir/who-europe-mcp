@@ -1,0 +1,453 @@
+{
+ "_about": "Russian (ru) and Kazakh (kk) names of the countries that who-europe-mcp reads, taken from the territory names of the Unicode Common Locale Data Repository (CLDR), including the names CLDR marks as short or variant forms. Built on 2026-12-21 from cldr-json, package cldr-localenames-full, files main/ru/territories.json and main/kk/territories.json, matched to ISO3 codes through the ISO 3166 alpha-2 codes that the WHO/Europe Data Warehouse gives for its countries. The former Serbia and Montenegro (SCG) has no CLDR name.",
+ "source": "Unicode CLDR 49.0.0, https://github.com/unicode-org/cldr-json (cldr-json/cldr-localenames-full/main/ru/territories.json and main/kk/territories.json)",
+ "licence": "Unicode License V3. The full notice follows in licence_text and must stay with copies of this file.",
+ "licence_text": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2015-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.\n\nPermission is hereby granted, free of charge, to any person obtaining a\ncopy of data files and any associated documentation (the \"Data Files\") or\nsoftware and any associated documentation (the \"Software\") to deal in the\nData Files or Software without restriction, including without limitation\nthe rights to use, copy, modify, merge, publish, distribute, and/or sell\ncopies of the Data Files or Software, and to permit persons to whom the\nData Files or Software are furnished to do so, provided that either (a)\nthis copyright and permission notice appear with all copies of the Data\nFiles or Software, or (b) this copyright and permission notice appear in\nassociated Documentation.\n\nTHE DATA FILES AND SOFTWARE ARE PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY\nKIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF\nTHIRD PARTY RIGHTS.\n\nIN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE\nBE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,\nOR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,\nWHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,\nARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA\nFILES OR SOFTWARE.\n\nExcept as contained in this notice, the name of a copyright holder shall\nnot be used in advertising or otherwise to promote the sale, use or other\ndealings in these Data Files or Software without prior written\nauthorization of the copyright holder.\n\nSPDX-License-Identifier: Unicode-3.0",
+ "names": {
+  "ALB": {
+   "ru": [
+    "Албания"
+   ],
+   "kk": [
+    "Албания"
+   ]
+  },
+  "AND": {
+   "ru": [
+    "Андорра"
+   ],
+   "kk": [
+    "Андорра"
+   ]
+  },
+  "ARM": {
+   "ru": [
+    "Армения"
+   ],
+   "kk": [
+    "Армения"
+   ]
+  },
+  "AUT": {
+   "ru": [
+    "Австрия"
+   ],
+   "kk": [
+    "Аустрия"
+   ]
+  },
+  "AZE": {
+   "ru": [
+    "Азербайджан"
+   ],
+   "kk": [
+    "Әзірбайжан"
+   ]
+  },
+  "BEL": {
+   "ru": [
+    "Бельгия"
+   ],
+   "kk": [
+    "Бельгия"
+   ]
+  },
+  "BGR": {
+   "ru": [
+    "Болгария"
+   ],
+   "kk": [
+    "Болгария"
+   ]
+  },
+  "BIH": {
+   "ru": [
+    "Босния и Герцеговина"
+   ],
+   "kk": [
+    "Босния және Герцеговина"
+   ]
+  },
+  "BLR": {
+   "ru": [
+    "Беларусь"
+   ],
+   "kk": [
+    "Беларусь"
+   ]
+  },
+  "CAN": {
+   "ru": [
+    "Канада"
+   ],
+   "kk": [
+    "Канада"
+   ]
+  },
+  "CHE": {
+   "ru": [
+    "Швейцария"
+   ],
+   "kk": [
+    "Швейцария"
+   ]
+  },
+  "CYP": {
+   "ru": [
+    "Кипр"
+   ],
+   "kk": [
+    "Кипр"
+   ]
+  },
+  "CZE": {
+   "ru": [
+    "Чехия",
+    "Чешская Республика"
+   ],
+   "kk": [
+    "Чехия",
+    "Чех Республикасы"
+   ]
+  },
+  "DEU": {
+   "ru": [
+    "Германия"
+   ],
+   "kk": [
+    "Германия"
+   ]
+  },
+  "DNK": {
+   "ru": [
+    "Дания"
+   ],
+   "kk": [
+    "Дания"
+   ]
+  },
+  "ESP": {
+   "ru": [
+    "Испания"
+   ],
+   "kk": [
+    "Испания"
+   ]
+  },
+  "EST": {
+   "ru": [
+    "Эстония"
+   ],
+   "kk": [
+    "Эстония"
+   ]
+  },
+  "FIN": {
+   "ru": [
+    "Финляндия"
+   ],
+   "kk": [
+    "Финляндия"
+   ]
+  },
+  "FRA": {
+   "ru": [
+    "Франция"
+   ],
+   "kk": [
+    "Франция"
+   ]
+  },
+  "GBR": {
+   "ru": [
+    "Великобритания",
+    "Британия"
+   ],
+   "kk": [
+    "Ұлыбритания"
+   ]
+  },
+  "GEO": {
+   "ru": [
+    "Грузия"
+   ],
+   "kk": [
+    "Грузия"
+   ]
+  },
+  "GRC": {
+   "ru": [
+    "Греция"
+   ],
+   "kk": [
+    "Грекия"
+   ]
+  },
+  "HRV": {
+   "ru": [
+    "Хорватия"
+   ],
+   "kk": [
+    "Хорватия"
+   ]
+  },
+  "HUN": {
+   "ru": [
+    "Венгрия"
+   ],
+   "kk": [
+    "Венгрия"
+   ]
+  },
+  "IRL": {
+   "ru": [
+    "Ирландия"
+   ],
+   "kk": [
+    "Ирландия"
+   ]
+  },
+  "ISL": {
+   "ru": [
+    "Исландия"
+   ],
+   "kk": [
+    "Исландия"
+   ]
+  },
+  "ISR": {
+   "ru": [
+    "Израиль"
+   ],
+   "kk": [
+    "Израиль"
+   ]
+  },
+  "ITA": {
+   "ru": [
+    "Италия"
+   ],
+   "kk": [
+    "Италия"
+   ]
+  },
+  "KAZ": {
+   "ru": [
+    "Казахстан"
+   ],
+   "kk": [
+    "Қазақстан"
+   ]
+  },
+  "KGZ": {
+   "ru": [
+    "Киргизия"
+   ],
+   "kk": [
+    "Қырғызстан"
+   ]
+  },
+  "LTU": {
+   "ru": [
+    "Литва"
+   ],
+   "kk": [
+    "Литва"
+   ]
+  },
+  "LUX": {
+   "ru": [
+    "Люксембург"
+   ],
+   "kk": [
+    "Люксембург"
+   ]
+  },
+  "LVA": {
+   "ru": [
+    "Латвия"
+   ],
+   "kk": [
+    "Латвия"
+   ]
+  },
+  "MCO": {
+   "ru": [
+    "Монако"
+   ],
+   "kk": [
+    "Монако"
+   ]
+  },
+  "MDA": {
+   "ru": [
+    "Молдова"
+   ],
+   "kk": [
+    "Молдова"
+   ]
+  },
+  "MKD": {
+   "ru": [
+    "Северная Македония"
+   ],
+   "kk": [
+    "Солтүстік Македония"
+   ]
+  },
+  "MLT": {
+   "ru": [
+    "Мальта"
+   ],
+   "kk": [
+    "Мальта"
+   ]
+  },
+  "MNE": {
+   "ru": [
+    "Черногория"
+   ],
+   "kk": [
+    "Черногория"
+   ]
+  },
+  "NLD": {
+   "ru": [
+    "Нидерланды"
+   ],
+   "kk": [
+    "Нидерланд"
+   ]
+  },
+  "NOR": {
+   "ru": [
+    "Норвегия"
+   ],
+   "kk": [
+    "Норвегия"
+   ]
+  },
+  "POL": {
+   "ru": [
+    "Польша"
+   ],
+   "kk": [
+    "Польша"
+   ]
+  },
+  "PRT": {
+   "ru": [
+    "Португалия"
+   ],
+   "kk": [
+    "Португалия"
+   ]
+  },
+  "ROU": {
+   "ru": [
+    "Румыния"
+   ],
+   "kk": [
+    "Румыния"
+   ]
+  },
+  "RUS": {
+   "ru": [
+    "Россия"
+   ],
+   "kk": [
+    "Ресей"
+   ]
+  },
+  "SMR": {
+   "ru": [
+    "Сан-Марино"
+   ],
+   "kk": [
+    "Сан-Марино"
+   ]
+  },
+  "SRB": {
+   "ru": [
+    "Сербия"
+   ],
+   "kk": [
+    "Сербия"
+   ]
+  },
+  "SVK": {
+   "ru": [
+    "Словакия"
+   ],
+   "kk": [
+    "Словакия"
+   ]
+  },
+  "SVN": {
+   "ru": [
+    "Словения"
+   ],
+   "kk": [
+    "Словения"
+   ]
+  },
+  "SWE": {
+   "ru": [
+    "Швеция"
+   ],
+   "kk": [
+    "Швеция"
+   ]
+  },
+  "TJK": {
+   "ru": [
+    "Таджикистан"
+   ],
+   "kk": [
+    "Тәжікстан"
+   ]
+  },
+  "TKM": {
+   "ru": [
+    "Туркменистан"
+   ],
+   "kk": [
+    "Түрікменстан"
+   ]
+  },
+  "TUR": {
+   "ru": [
+    "Турция"
+   ],
+   "kk": [
+    "Түркия"
+   ]
+  },
+  "UKR": {
+   "ru": [
+    "Украина"
+   ],
+   "kk": [
+    "Украина"
+   ]
+  },
+  "USA": {
+   "ru": [
+    "Соединенные Штаты",
+    "США"
+   ],
+   "kk": [
+    "Америка Құрама Штаттары",
+    "АҚШ"
+   ]
+  },
+  "UZB": {
+   "ru": [
+    "Узбекистан"
+   ],
+   "kk": [
+    "Өзбекстан"
+   ]
+  }
+ }
+}

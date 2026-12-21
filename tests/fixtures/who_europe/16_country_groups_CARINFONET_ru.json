@@ -1,0 +1,48 @@
+{
+ "code": "CARINFONET",
+ "short_name": "Члены Информационной сети Центральноазиатских республик (CARINFONET)",
+ "full_name": "Члены Информационной сети Центральноазиатских республик (CARINFONET)",
+ "countries": [
+  {
+   "code": "KAZ",
+   "iso2": "KZ",
+   "iso3": "KAZ",
+   "who_code": "KAZ",
+   "short_name": "Казахстан",
+   "full_name": "Казахстан"
+  },
+  {
+   "code": "KGZ",
+   "iso2": "KG",
+   "iso3": "KGZ",
+   "who_code": "KGZ",
+   "short_name": "Кыргызстан",
+   "full_name": "Кыргызстан"
+  },
+  {
+   "code": "TJK",
+   "iso2": "TJ",
+   "iso3": "TJK",
+   "who_code": "TJK",
+   "short_name": "Таджикистан",
+   "full_name": "Таджикистан"
+  },
+  {
+   "code": "TKM",
+   "iso2": "TM",
+   "iso3": "TKM",
+   "who_code": "TKM",
+   "short_name": "Туркменистан",
+   "full_name": "Туркменистан"
+  },
+  {
+   "code": "UZB",
+   "iso2": "UZ",
+   "iso3": "UZB",
+   "who_code": "UZB",
+   "short_name": "Узбекистан",
+   "full_name": "Узбекистан"
+  }
+ ],
+ "type": "european"
+}

@@ -2,6 +2,56 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 0.1.5 (2026-12-21)
+
+This version closes the known limits of 0.1.4 and the other open points of the second review of its fixes, and adds a data-quality tool and Russian support.
+
+Wrong counts and refusals that are fixed:
+
+- In list 101, a code without a row in the country-year was counted as zero also where its parent row holds deaths that no sub-item row holds. Such a code is now refused with the range its deaths lie in and the parent code to ask for. Turkmenistan 1999 is the case in WHO's files: `C50` and the other codes without a row under Neoplasms (704 deaths outside the sub-item rows), Circulatory diseases (277) and Respiratory diseases (1,124) are refused there. Where the parent row is fully allocated, a code without a row still counts as zero.
+- The refusal for a category that a country reports at three characters looked at all sexes together. It now counts the requested sex, so `get_deaths_by_age(country="GBR", year=2023, cause="I21.9", sex="FEMALE")` gives 7,946 deaths where it was refused, and so do Armenia 2024 (172), Croatia 2018 (1,357) and Slovakia 2022 (415) for females.
+- A code written with a detailed list, such as `103:U071`, was matched literally and returned 0 where the plain code `U07.1` is refused, and `104:I21` returned 0 because list 104 holds I21 only at four characters. Such codes are now read like the plain ICD-10 code. `103:AAA` still means all causes.
+- In the 19 country-years where Y34 and Y349 hold most external-cause deaths, a range that contains Y34 together with other codes (for example `Y10-Y34`) returned all external causes under its own label, with WHO's caveat. Such a range is now refused there with the same caveat and the advice to ask for V01-Y89 or for Y34 alone. `Y34` asked for alone is still answered with the caveat, as in 0.1.4, since its count is the number of deaths coded Y34. External causes given in several parts that together cover V01-Y89, such as `V01-X59,X60-Y89`, now count as all external causes.
+- A bare code of a condensed or ICD-9 list, such as `CH07` for an ICD-9 year in list 09N, got "Cannot read the cause" since 0.1.4. It again gets the hint to write it with its list, now with the exact code (`09N:CH07`). The hint is given only for a code that cannot be read as ICD-10. A code that is also an ICD-10 code, such as `B00`, which is herpes in ICD-10 and all causes in lists 09B and 09N, is refused as an ICD-10 code in a condensed list, as in 0.1.4, and the refusal adds the name of the list item with the same code (from WHO's documentation) and says that it is a different cause.
+- A code of another detailed list gets the hint to ask for it without the list prefix. For the all-causes code, as in `103:AAA` for a year in list 104, the hint now names `all` or `104:AAA`, since a bare `AAA` cannot be read.
+- Cache files were written with mode 0600, which locked other accounts out of a cache directory that they share. They now get the usual permissions of new files (0666 minus the umask). Files that earlier versions wrote keep mode 0600 until the server writes them again, which happens for a raw file after 30 days and for an extract only when WHO's file changes. In a shared cache, `chmod -R a+rX` on the cache directory opens them at once.
+- `compare_countries` and `compute_years_of_life_lost` accepted country names while their parameter descriptions still named codes only; the descriptions now say that names work. The error for an unknown country again says which countries are covered and that numeric WHO Mortality Database codes work.
+
+A sweep on 2026-12-21 asked 0.1.4 and this version for all causes, the twenty ICD-10 chapters and eleven codes that these fixes touch, for each sex and for both together, in all 1,984 country-years (190,464 calls each), and compared the whole answers, refusal texts included. 616 answers differ: 57 requests for `Y10-Y34` in the 19 country-years where Y34 holds the external causes are now refused, 3 requests for `C50` in Turkmenistan 1999 are refused, the 4 requests for `I21.9` above are answered, and 552 refusals now count the requested sex in their text (496 for `I21.9` and 56 for `U07.1`). Requests for `Y34` alone give the same numbers as in 0.1.4. No number that 0.1.4 returned changed to another number.
+
+Tests:
+
+- The second review counted three tests that cannot fail; the ledger does not name them. Mutation runs on 0.1.4 found three tests that pass when the behaviour they are named for is broken, and they now fail in that case: the threaded test of atomic writes also passed with a plain write (a new test checks that a write that fails before the rename keeps the old file), the test of half-written cache files checked the helper and not the files the tools read, and the test of cached extracts counted downloads only.
+- Every fix above has an offline test that fails without it, and the live tests check the real values.
+- A review of this version applied mutants to a scratch copy, and nine rules of the new code had no test that failed when they broke: each condition of a drift, the COVID-19 label outside 2020 to 2023, I45 under two garbage types, R95-R99 in list UE1, the lower bound of list 101, the five years read before the first requested year, and the check of absent list 101 codes by sex. Each now has such a test.
+- The test of processes that share an empty cache asserted that every process downloaded the file itself, which fails when one process starts late and finds the file in the cache. It now asserts at least one download and a complete file in every process.
+
+New tool `get_data_quality(country, years)`:
+
+- For each year it gives, from registered deaths of both sexes and all ages in the WHO Mortality Database files: deaths coded to ill-defined causes (R00-R99, WHO/Europe's definition in the note of `HFAMDB_782`) as a count and a share, with R54 and R95-R99 apart where the cause list has them; deaths coded to the garbage codes of Naghavi et al. (2010), Table 2, by type, with the largest categories and the codes the list cannot separate; the cause list and whether it changed; and the step and drift flags of the coding-shifts method on the twenty ICD-10 chapters, with their labels, the leading code of the chapter and the sentence that a flag is a candidate and no proof.
+- The garbage codes ship with the package in `src/who_europe_mcp/data/garbage_codes_naghavi2010.json` under CC BY 2.0, the licence of the article, with the printed table and three reading notes. A category reported at three characters while the list names only some of its four-character codes (G93 against G93.1-G93.6) is shown apart. List 101 gets a lower bound, and ICD-9 years get none.
+- Completeness of death registration is in neither source the server reads, so the answer gives none and names the World Bank indicator SP.REG.DTHS.ZS and the UN World Population Prospects. The answer says that a low share of ill-defined causes does not prove good data.
+- Checked on 2026-12-21: Kazakhstan has 22.2 % of deaths coded to ill-defined causes in 2012 and 6.6 % in 2013, G93 holds 1.6 % of all deaths in 2013 (reported at three characters) and 14.1 % in 2024, and the flags equal those of coding-shifts. Over every country of the Region from 1990 to 2024, the tool gives the same 281 flags with the same labels as the published `flags.csv` of coding-shifts. Georgia has 55.0 % in 2010, and Austria has COVID-19 flags only.
+
+Russian and Kazakh:
+
+- `list_datasets`, `search_measures`, `get_measure_metadata` and `list_countries` take `language` (`"en"`, the default, or `"ru"`), which they pass to the API as `lang=RU`. Answers in English are unchanged.
+- The Russian search reads Latin letters that look like Cyrillic ones as Cyrillic, in the names and in the query, since WHO/Europe's Russian names hold such letters (HFA_1 "чиcленноcть" with a Latin c). The Russian full names of HFA_221 to HFA_235, which lack their first letter, are replaced by their intact short names, with the API's text in `api_full_name`. Answers that hold HFA-MDB measures say that their names and notes have no Russian version.
+- Every tool that takes a country accepts its name in English, Russian or Kazakh. Names come from Unicode CLDR 49.0.0 (ru and kk, shipped in `src/who_europe_mcp/data/country_names_cldr.json` under the Unicode License V3), from WHO/Europe's Russian and English names read from the Data Warehouse (not shipped), and from the English names of the WHO Mortality Database. Both Кыргызстан (WHO/Europe) and Киргизия (CLDR) give KGZ. The answer says what a name was resolved to, and a name that fits two countries is refused.
+- `search_measures` searches common Russian names of 46 cause groups with English words that find the HFA-MDB measures, whose names are in English only. The list ships in `src/who_europe_mcp/data/cause_names_ru.json` under the MIT licence. A name is found where its words stand in the query in the same order, each word equal to the name's word up to a Russian inflection ending, so "ракета" finds no cause. Falls are listed only in phrases such as смертность от падений, because падение also means a decline (падение рождаемости). A name inside a longer one gives way to it (рак inside рак легкого), a query that names two different causes is refused with both whatever the length of their names, and `query_resolved` says what a name was searched as.
+
+Packaging:
+
+- The package declares its licence as `MIT AND CC-BY-2.0 AND Unicode-3.0`, and `NOTICE` names the two data files under other licences. The server has ten tools.
+
+Known limits of 0.1.5:
+
+- The garbage-code share is exact only in the detailed lists 103, 104 and 10M. List 101 gives a lower bound, ICD-9 years and Portugal's list UE1 give none, and a three-character list such as 103 leaves categories like G93 out of the count.
+- The flags follow the coding-shifts method, which covers lists 101, 103, 104 and 10M only (10M since the amendment of METHOD.md of 2026-12-21) and sees chapters only.
+- A country name has to match a listed name exactly, once case, ё and look-alike letters are evened out; close names are suggested and never used. WHO/Europe's names need a call to the Data Warehouse, so without a connection only codes, CLDR names and English names work.
+- The truncated Russian names are recognised by their first word, which has to be the end of a word in the short name. A new kind of defect in WHO/Europe's labels would pass unchanged.
+- The TLS error still advises upgrading certifi. Since a missing intermediate certificate gives the same failure (checked on 2026-12-21), it could name both causes.
+
 ## 0.1.4
 
 This release follows an audit of 0.1.3 on 2026-12-09 by an AI model (Claude) run as a separate reviewer. It starts with the answers that were wrong.

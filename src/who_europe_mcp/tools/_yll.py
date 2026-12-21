@@ -13,7 +13,7 @@ from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import utc_now, yll_source
 from who_europe_mcp.mcp import mcp
 from who_europe_mcp.tools._mortality import get_deaths_by_age
-from who_europe_mcp.tools._params import LIFE_TABLES, UNSPECIFIED_AGE, Cause, Sex, read_only
+from who_europe_mcp.tools._params import LIFE_TABLES, UNSPECIFIED_AGE, WMD_COUNTRY_DESCRIPTION, Cause, Sex, read_only
 
 GBD_ENV = "WHO_EUROPE_MCP_GBD_LIFE_TABLE"
 
@@ -105,8 +105,8 @@ async def compute_years_of_life_lost(
     country: Annotated[
         str | None,
         Field(
-            description="ISO3 code of the country whose registered deaths are read from the WHO Mortality Database, "
-            "for example KGZ. Leave it out when you supply deaths."
+            description="The country whose registered deaths are read from the WHO Mortality Database. "
+            f"{WMD_COUNTRY_DESCRIPTION} Leave it out when you supply deaths."
         ),
     ] = None,
     year: Annotated[

@@ -13,13 +13,14 @@ import io
 import json
 import re
 import zipfile
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 from who_europe_mcp import _cache
 from who_europe_mcp._http import HttpClient, NotFoundError, SourceError
-from who_europe_mcp._wmd import WMD_BASE, WMD_PAGE, Row, parse_ranges
+from who_europe_mcp._wmd import ALL_SEXES, WMD_BASE, WMD_PAGE, Row, parse_ranges, sex_words
 
 DOCS_NAME = "mort_documentation71f9e29d-7e3f-41e6-aafc-c4c1775c7aa3.zip"
 PARSER_VERSION = 2
@@ -282,10 +283,68 @@ def list1_cover(spec: str, list1: dict[str, dict[str, Any]], present: set[str]) 
     return min(candidates, key=lambda cover: (cover.in_doubt, bool(cover.subtract)))
 
 
-def list1_rows(rows: list[Row], spec: str, list1: dict[str, dict[str, Any]]) -> tuple[list[Row], str]:
-    """Rows of list 101 that give the ICD-10 ``spec``, with a description; subtracted rows come back negated."""
+def check_absent(
+    codes: Iterable[str],
+    rows: list[Row],
+    list1: dict[str, dict[str, Any]],
+    sexes: tuple[str, ...],
+    where: str,
+    request: str,
+) -> None:
+    """Refuse when a List 1 code without a row in the country-year sits under a parent row with unallocated deaths.
+
+    A missing row usually means no deaths, and the parent row then equals the sum of its sub-items. Where the parent
+    holds more (Turkmenistan 1999: Neoplasms holds 704 deaths outside its sub-item rows), the deaths of the missing
+    code may be among them, so counting it as zero could be wrong. ``codes`` are codes that no row of any sex holds;
+    the unallocated deaths are counted for ``sexes``, so a sex whose parent row is fully allocated gets zero. Codes
+    that lie directly under all causes (the chapters) are checked against the all-causes row 1000.
+    """
+    defined = {code: units(entry["icd10"]) for code, entry in list1.items() if entry.get("icd10")}
+    totals: Counter[str] = Counter()
+    present = {r.cause for r in rows}
+    for r in rows:
+        if r.sex in sexes:
+            totals[r.cause] += r.deaths[0] or 0
+    for code in codes:
+        if code in present or code not in defined:
+            continue
+        parents = [c for c, own in defined.items() if defined[code] < own and c in present]
+        if parents:
+            parent = min(parents, key=lambda c: len(defined[c]))
+            children = _maximal({c: own for c, own in defined.items() if own < defined[parent]})
+            parent_text, ask = f"{parent} ({list1[parent]['name']})", f"101:{parent}"
+        elif "1000" in present:
+            parent, children = "1000", _maximal(defined)
+            parent_text, ask = "1000 (all causes)", "'all'"
+        else:
+            continue
+        unallocated = totals[parent] - sum(totals[c] for c in children)
+        if unallocated > 0:
+            entry = list1[code]
+            raise SourceError(
+                f"{where} has no row for list 101 code {code} ({entry['name']}, {entry['icd10']}), and the row of "
+                f"{parent_text} holds {unallocated:,} deaths ({sex_words(sexes)}) that none of its "
+                f"listed sub-items holds. Those deaths may belong to {code}, so {request} cannot be counted exactly: "
+                f"its deaths lie between 0 and {unallocated:,}. Ask for {ask} to get the whole group."
+            )
+
+
+def list1_rows(
+    rows: list[Row],
+    spec: str,
+    list1: dict[str, dict[str, Any]],
+    *,
+    sexes: tuple[str, ...] = ALL_SEXES,
+    where: str = "This country-year",
+) -> tuple[list[Row], str]:
+    """Rows of list 101 that give the ICD-10 ``spec``, with a description; subtracted rows come back negated.
+
+    A code of the construction that the country-year lacks is refused when its parent row holds deaths that no
+    sub-item row holds for ``sexes`` (see :func:`check_absent`).
+    """
     spec = spec.strip().upper()
     cover = list1_cover(spec, list1, {r.cause for r in rows})
+    check_absent(cover.absent, rows, list1, sexes, where, f"ICD-10 {spec}")
 
     def named(codes: list[str]) -> str:
         return ", ".join(f"{c} ({list1[c]['name']})" for c in codes)

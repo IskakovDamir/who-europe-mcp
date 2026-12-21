@@ -33,3 +33,15 @@ def test_entry_comes_with_the_time_it_was_stored():
     value, stored_at = _cache.get_entry("k")
     assert value == {"a": 1} and before <= stored_at <= time.time()
     assert _cache.get_entry("nothing-here") is None
+
+
+def test_cache_files_get_the_usual_permissions(tmp_path):
+    """Files were written with mode 0600 (tempfile.mkstemp), which locks other accounts out of a shared cache."""
+    import os
+
+    old = os.umask(0o022)
+    try:
+        _cache.write_atomic(tmp_path / "value.json", "{}")
+    finally:
+        os.umask(old)
+    assert (tmp_path / "value.json").stat().st_mode & 0o777 == 0o644

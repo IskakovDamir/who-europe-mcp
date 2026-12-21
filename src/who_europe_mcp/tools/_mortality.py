@@ -7,7 +7,8 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from who_europe_mcp import _wmd, _wmd_docs
+from who_europe_mcp import _names, _wmd, _wmd_docs
+from who_europe_mcp._api import get_api
 from who_europe_mcp._http import SourceError
 from who_europe_mcp._source import external_causes_caveat, mortality_caveats, wmd_source
 from who_europe_mcp._util import year_ranges
@@ -29,6 +30,36 @@ def use_files(files: _wmd.MortalityFiles | None) -> None:
     """Replace the shared raw-file reader (used by tests); None resets it."""
     global _files
     _files = files
+
+
+async def resolve_wmd_country(country: str) -> tuple[tuple[str, str, str], dict[str, str] | None]:
+    """(iso3, wmd_code, wmd_name) for a code or a country name, with what a name was resolved to (None for codes).
+
+    Names are looked up in the lists that ship with the server first (Unicode CLDR in Russian and Kazakh, and the
+    English names of the WHO Mortality Database), then in WHO/Europe's Russian and English names, which are read
+    from the Data Warehouse API.
+    """
+    try:
+        return _wmd.resolve_country(country), None
+    except SourceError:
+        pass
+    english = {iso3: entry["wmd_name"] for iso3, entry in _wmd.country_codes().items()}
+    tables = [_names.shipped_country_names(english)]
+    found = _names.resolve_name(country, tables)
+    if found is None:
+        try:
+            api = get_api()
+            tables.append(_names.who_europe_names(await api.countries("ru"), "RU"))
+            tables.append(_names.who_europe_names(await api.countries(), "EN"))
+        except SourceError as exc:
+            raise SourceError(
+                f"{country!r} is not an ISO3 code or a name in the lists that ship with the server, and WHO/Europe's "
+                f"country names could not be read to look further: {exc}"
+            ) from exc
+        found = _names.resolve_name(country, tables[1:])
+    if found is None:
+        raise _names.unknown_name(country, tables)
+    return _wmd.resolve_country(found["code"]), found
 
 
 async def load_year(country: str, year: int) -> tuple[tuple[str, str, str], list[_wmd.Row], list[dict[str, Any]]]:
@@ -61,6 +92,21 @@ def _is_icd10_request(cause: str) -> bool:
     return cause.strip().lower() not in ("all", "all causes", "*") and ":" not in cause
 
 
+def _needs_list1(rows: list[_wmd.Row], cause: str) -> bool:
+    """Whether a request in list 101 needs the names and ranges of List 1 from WHO's documentation.
+
+    ICD-10 requests are rebuilt from List 1. A code of the list ("101:1036") needs it only when the country-year has
+    no row for that code, to see whether its parent row holds deaths that no sub-item holds.
+    """
+    if _is_icd10_request(cause):
+        return True
+    spec = cause.strip()
+    if ":" not in spec:
+        return False
+    wanted_list, code = (x.strip().upper() for x in spec.split(":", 1))
+    return wanted_list == "101" and not any(r.cause.upper() == code for r in rows)
+
+
 def _external_caveat(rows: list[_wmd.Row], icd_list: str, where: str) -> str | None:
     """WHO's caveat when Y34 and Y349 hold most of the external-cause deaths of a country-year."""
     if icd_list not in _wmd.DETAILED_LISTS:
@@ -69,6 +115,14 @@ def _external_caveat(rows: list[_wmd.Row], icd_list: str, where: str) -> str | N
     if sum(lump.values()) * 2 <= external:
         return None
     return external_causes_caveat(where, lump, external)
+
+
+def _country_entry(iso3: str, code: str, name: str, resolved: dict[str, str] | None) -> dict[str, Any]:
+    """The country block of an answer; a country given by name says what the name was resolved to."""
+    entry: dict[str, Any] = {"iso3": iso3, "wmd_code": code, "name": name}
+    if resolved:
+        entry["resolved_from"] = resolved
+    return entry
 
 
 def _sex_codes(sex: str) -> tuple[str, ...]:
@@ -107,7 +161,9 @@ async def get_deaths_by_age(
     A request that the files cannot answer exactly is refused, and the refusal names what to ask for instead. This
     happens for a code or range with a fourth character, such as "U07.1-U07.2", where the country reports that
     category at three characters; for a narrower external cause whose deaths the country reports only under Y34 or
-    Y349; and for a year the country does not have, where the error lists the years it has. Where Y34 or Y349 hold
+    Y349, and for a range that holds Y34 with other codes there (Y34 alone is answered with WHO's caveat); for a bare
+    code such as "B00" that is ICD-10 and also a code of the condensed list in use, where the refusal names both
+    meanings; and for a year the country does not have, where the error lists the years it has. Where Y34 or Y349 hold
     most external-cause deaths, a narrower external cause that has deaths of its own is answered with WHO's
     statement on these codes in ``source.caveats``. ``retrieved_at`` in ``source`` is the time the raw file was
     downloaded from WHO.
@@ -115,21 +171,44 @@ async def get_deaths_by_age(
     Example call: get_deaths_by_age(country="KAZ", year=2019, cause="I20-I25", sex="ALL")
     """
     sexes = _sex_codes(sex)
-    (iso3, code, name), rows, metas = await load_year(country, year)
+    (iso3, _code, _name), resolved = await resolve_wmd_country(country)
+    (iso3, code, name), rows, metas = await load_year(iso3, year)
     icd_list = _wmd.choose_list(rows)
     list1 = None
-    if icd_list == "101" and _is_icd10_request(cause):
+    if icd_list == "101" and _needs_list1(rows, cause):
         list1 = (await _wmd_docs.load(get_files().http))["101"]
     where = f"{name} in {int(year)}"
-    selected, description = _wmd.select_cause(rows, icd_list, cause, list1=list1, where=where)
+    list_names = None
+    if icd_list in ("09B", "09N") and _wmd.list_code_collision(cause, icd_list, rows):
+        # The refusal names the list item that the ICD-10 code collides with. The name is optional: when WHO's
+        # documentation cannot be read, the refusal points to list_mortality_causes instead.
+        try:
+            list_names = (await _wmd_docs.load(get_files().http)).get(icd_list)
+        except SourceError:
+            list_names = None
+    selected, description = _wmd.select_cause(
+        rows, icd_list, cause, list1=list1, where=where, sexes=sexes, list_names=list_names
+    )
     selected = [r for r in selected if r.sex in sexes]
     aggregate = _wmd.aggregate_by_age(selected)
     lumped = None
-    if _is_icd10_request(cause):
-        some_external, all_external = _wmd.inside_external_causes(cause)
-        narrower = some_external and not _wmd.covers_external_causes(cause)
+    y34_only = False
+    icd10 = _wmd.plain_icd10(cause, icd_list)
+    if icd10 is not None:
+        some_external, all_external = _wmd.inside_external_causes(icd10)
+        narrower = some_external and not _wmd.covers_external_causes(icd10)
         lumped = _external_caveat(rows, icd_list, where) if narrower else None
-        if lumped and all_external and aggregate["total"] == 0:
+        lumped_here = sum(_wmd.external_lump(rows, icd_list, sexes)[0].values()) if lumped else 0
+        y34_only = _wmd.within_category(icd10, "Y34")
+        if lumped_here and _wmd.touches_category(icd10, "Y34") and not y34_only:
+            # Y34 and Y349 stand for every external cause here, so a range that holds them with other codes would
+            # return all external causes under its own label. Y34 asked for alone is answered with the caveat.
+            raise SourceError(
+                f"{cause.strip().upper()} includes Y34, and in {where} Y34 and Y349 hold the external-cause deaths "
+                f"of every kind, so the count would not be a count of {cause.strip().upper()}. Ask for Y34 alone to "
+                f"get the deaths coded there. {lumped}"
+            )
+        if lumped_here and all_external and aggregate["total"] == 0:
             # The deaths exist under Y34 or Y349, so a count of 0 would be wrong.
             raise SourceError(f"The files hold no deaths under {cause.strip().upper()} for {where}. {lumped}")
     all_rows = _wmd.all_cause_rows(rows, icd_list)
@@ -158,7 +237,13 @@ async def get_deaths_by_age(
         )
     if not selected:
         notes.append("No rows matched: either no deaths were recorded for this cause or the code is not in this list.")
-    if lumped:
+    if lumped and y34_only:
+        notes.append(
+            "Most external-cause deaths of this country-year are coded to Y34 or Y349 without detail, so this count "
+            "of deaths coded Y34 stands for external causes of every kind and not only for events of undetermined "
+            "intent. WHO's statement and the counts are in source.caveats."
+        )
+    elif lumped:
         notes.append(
             "Most external-cause deaths of this country-year are coded to Y34 or Y349 without detail, so a count for "
             "a narrower external cause is incomplete. WHO's statement and the counts are in source.caveats."
@@ -168,7 +253,7 @@ async def get_deaths_by_age(
     if aggregate["age_groups"] and age_sum + aggregate["unspecified_age"] != aggregate["total"]:
         notes.append("Deaths by age plus deaths of unspecified age do not add up to the all-ages total in the file.")
     return {
-        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "country": _country_entry(iso3, code, name, resolved),
         "year": int(year),
         "sex": (sex or "ALL").upper(),
         "cause": {
@@ -221,7 +306,8 @@ async def list_mortality_causes(
     Example call: list_mortality_causes(country="TJK", year=2019, prefix="I")
     """
     limit = max(1, min(int(limit), 500))
-    (iso3, code, name), rows, metas = await load_year(country, year)
+    (iso3, _code, _name), resolved = await resolve_wmd_country(country)
+    (iso3, code, name), rows, metas = await load_year(iso3, year)
     icd_list = _wmd.choose_list(rows)
     totals: Counter[str] = Counter()
     for r in rows:
@@ -256,7 +342,7 @@ async def list_mortality_causes(
         lumped = _external_caveat(rows, icd_list, f"{name} in {int(year)}")
         caveats += [lumped] if lumped else []
     return {
-        "country": {"iso3": iso3, "wmd_code": code, "name": name},
+        "country": _country_entry(iso3, code, name, resolved),
         "year": int(year),
         "icd_list": icd_list,
         "lists_present": sorted({r.icd_list for r in rows}),

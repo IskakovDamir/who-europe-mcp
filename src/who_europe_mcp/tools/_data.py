@@ -7,12 +7,14 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
+from who_europe_mcp import _names
 from who_europe_mcp._api import WhoEuropeApi, get_api
 from who_europe_mcp._http import NotFoundError, SourceError
 from who_europe_mcp._source import mortality_caveats, utc_now, who_europe_source
 from who_europe_mcp._util import unknown_code_message, year_filter, year_ranges
 from who_europe_mcp.mcp import mcp
 from who_europe_mcp.tools._params import (
+    COUNTRIES_DESCRIPTION,
     SEX_VALUES,
     Countries,
     DimensionFilters,
@@ -37,6 +39,42 @@ def _codes(values: list[str] | str | None) -> list[str]:
     if isinstance(values, str):
         values = values.split(",")
     return [v.strip().upper() for v in values if v and v.strip()]
+
+
+async def _resolve_names(api: WhoEuropeApi, values: list[str] | str | None) -> tuple[list[str], list[dict[str, str]]]:
+    """Country codes for ``values``, where a value that is no code may be a country name; with what each name became.
+
+    Names are looked up in Unicode CLDR (Russian and Kazakh, shipped with the server) and in WHO/Europe's Russian
+    and English names from the Data Warehouse. A value that is neither stays as it is, so that the usual check
+    reports it as unknown.
+    """
+    if values is None:
+        return [], []
+    raw = values.split(",") if isinstance(values, str) else list(values)
+    known = {c.get("code") for c in await api.countries()} | {g.get("code") for g in await api.country_groups()}
+    codes: list[str] = []
+    resolved: list[dict[str, str]] = []
+    tables: list[dict[str, dict[str, str]]] | None = None
+    for value in (v.strip() for v in raw if v and v.strip()):
+        if value.upper() in known:
+            codes.append(value.upper())
+            continue
+        if tables is None:
+            from who_europe_mcp import _wmd
+
+            english = {iso3: entry["wmd_name"] for iso3, entry in _wmd.country_codes().items()}
+            tables = [
+                _names.shipped_country_names(english),
+                _names.who_europe_names(await api.countries("ru"), "RU"),
+                _names.who_europe_names(await api.countries(), "EN"),
+            ]
+        found = _names.resolve_name(value, tables)
+        if found is None or found["code"] not in known:
+            codes.append(value.upper())
+            continue
+        codes.append(found["code"])
+        resolved.append(found)
+    return codes, resolved
 
 
 async def _check_codes(api: WhoEuropeApi, codes: list[str], *, groups_only: bool = False) -> None:
@@ -243,7 +281,7 @@ async def get_measure_data(
     offset = max(0, int(offset))
     api = get_api()
     retrieved_at = utc_now()
-    country_codes = _codes(countries)
+    country_codes, resolved = await _resolve_names(api, countries)
     group_codes = _codes(regional_averages)
     await _check_codes(api, country_codes)
     await _check_codes(api, group_codes, groups_only=True)
@@ -296,6 +334,7 @@ async def get_measure_data(
         "rows": page,
         "coverage": {"countries": country_coverage, "regional_averages": group_coverage},
         "without_data": {"countries": countries_missing, "regional_averages": groups_missing},
+        **({"resolved_names": resolved} if resolved else {}),
         "source": who_europe_source(
             request_url=" ; ".join(urls),
             retrieved_at=retrieved_at,
@@ -311,13 +350,7 @@ async def get_measure_data(
 @mcp.tool(annotations=read_only("Compare countries on a WHO/Europe indicator"))
 async def compare_countries(
     measure_code: MeasureCode,
-    countries: Annotated[
-        list[str],
-        Field(
-            description="Country codes such as KAZ or UZB, or group codes such as CARINFONET, which expand to their "
-            "member countries. list_countries shows the codes."
-        ),
-    ],
+    countries: Annotated[list[str], Field(description=COUNTRIES_DESCRIPTION)],
     year: Annotated[int, Field(description="Year to compare, for example 2019.")],
     sex: Annotated[
         Sex | None,
@@ -346,7 +379,7 @@ async def compare_countries(
     years_back = max(0, min(int(years_back), 30))
     api = get_api()
     retrieved_at = utc_now()
-    country_codes = _codes(countries)
+    country_codes, resolved = await _resolve_names(api, countries)
     group_codes = _codes(regional_averages)
     await _check_codes(api, country_codes)
     await _check_codes(api, group_codes, groups_only=True)
@@ -404,6 +437,7 @@ async def compare_countries(
         "sex": sexes,
         "ranking": entries,
         "without_data": [c for c in expanded + group_codes if c not in present],
+        **({"resolved_names": resolved} if resolved else {}),
         "source": who_europe_source(
             request_url=" ; ".join(urls),
             retrieved_at=retrieved_at,

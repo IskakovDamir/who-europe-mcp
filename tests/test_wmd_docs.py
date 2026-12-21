@@ -155,3 +155,36 @@ def test_parse_table6_reads_chapter_and_remainder_codes():
 def test_parse_table6_rejects_a_missing_table():
     with pytest.raises(SourceError):
         _wmd_docs.parse_table6(TEXT)
+
+
+# Invented List 1 entries in the documented layout, for the check of codes without a row.
+ABSENT_LIST1 = {
+    "1000": {"name": "Everything", "icd10": ""},
+    "1026": {"name": "Tumour group", "icd10": "C00-D48"},
+    "1027": {"name": "Tumour part A", "icd10": "C00-C14"},
+    "1046": {"name": "Tumour part B", "icd10": "C15-C34, C40-C97"},
+    "1047": {"name": "Tumour rest", "icd10": "D00-D48"},
+}
+
+
+def _list101(counts):
+    """List 101 rows from {(code, sex): deaths}, with all-ages deaths only."""
+    from who_europe_mcp._wmd import Row
+
+    return [Row(1999, "101", code, sex, "02", "01", [deaths] + [None] * 25) for (code, sex), deaths in counts.items()]
+
+
+def test_an_absent_code_is_judged_on_the_unallocated_deaths_of_the_requested_sex():
+    """The tumour group is fully allocated for females (10 = 10) and holds 15 deaths outside its parts for males."""
+    rows = _list101({("1026", "1"): 20, ("1027", "1"): 5, ("1026", "2"): 10, ("1027", "2"): 10})
+    _wmd_docs.check_absent(["1046"], rows, ABSENT_LIST1, ("2",), "Here", "101:1046")  # no refusal for females
+    with pytest.raises(SourceError, match=r"holds 15 deaths \(for males\)"):
+        _wmd_docs.check_absent(["1046"], rows, ABSENT_LIST1, ("1",), "Here", "101:1046")
+    with pytest.raises(SourceError, match=r"holds 15 deaths \(all sexes together\)"):
+        _wmd_docs.check_absent(["1046"], rows, ABSENT_LIST1, ("1", "2", "9"), "Here", "101:1046")
+
+
+def test_a_code_with_a_row_for_one_sex_is_not_absent_for_the_other():
+    """A code that the country reports for males is a reported code; its missing female row means no female deaths."""
+    rows = _list101({("1026", "2"): 10, ("1027", "2"): 5, ("1046", "1"): 3, ("1026", "1"): 3})
+    _wmd_docs.check_absent(["1046"], rows, ABSENT_LIST1, ("2",), "Here", "101:1046")

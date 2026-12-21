@@ -1,0 +1,313 @@
+{
+ "_about": "Common Russian names of causes of death, each with the English words that find the matching measures of the WHO/Europe European mortality database (HFA-MDB), whose measure names have no Russian version in the API. search_measures uses them for queries in Russian. A name is found when its words stand in the query in the same order, each up to a Russian inflection ending. Falls are listed only in phrases (смертность от падений, случайные падения), because the single word 'падение' also means a decline, as in 'падение рождаемости'.",
+ "source": "Compiled for who-europe-mcp on 2026-12-21 from common Russian terms for the cause groups of HFA-MDB. Every English search term was checked on that day to find at least one HFA-MDB measure by its English name in the WHO/Europe Data Warehouse (data set HFAMDB); the live tests repeat the check.",
+ "licence": "MIT, as the rest of who-europe-mcp. The file holds no WHO text.",
+ "causes": [
+  {
+   "ru": [
+    "все причины",
+    "все причины смерти"
+   ],
+   "search": "all causes"
+  },
+  {
+   "ru": [
+    "инфекционные и паразитарные болезни",
+    "инфекционные болезни"
+   ],
+   "search": "infectious and parasitic diseases"
+  },
+  {
+   "ru": [
+    "кишечные инфекции"
+   ],
+   "search": "intestinal infectious diseases"
+  },
+  {
+   "ru": [
+    "туберкулез"
+   ],
+   "search": "tuberculosis"
+  },
+  {
+   "ru": [
+    "вич",
+    "спид",
+    "вич-инфекция"
+   ],
+   "search": "AIDS/HIV"
+  },
+  {
+   "ru": [
+    "вирусный гепатит"
+   ],
+   "search": "viral hepatitis"
+  },
+  {
+   "ru": [
+    "менингит"
+   ],
+   "search": "meningitis"
+  },
+  {
+   "ru": [
+    "новообразования"
+   ],
+   "search": "neoplasms"
+  },
+  {
+   "ru": [
+    "злокачественные новообразования",
+    "рак",
+    "онкологические заболевания"
+   ],
+   "search": "malignant neoplasms"
+  },
+  {
+   "ru": [
+    "рак легкого",
+    "рак легких"
+   ],
+   "search": "malignant neoplasm trachea bronchus lung"
+  },
+  {
+   "ru": [
+    "рак желудка"
+   ],
+   "search": "malignant neoplasm stomach"
+  },
+  {
+   "ru": [
+    "рак молочной железы",
+    "рак груди"
+   ],
+   "search": "malignant neoplasm breast"
+  },
+  {
+   "ru": [
+    "рак шейки матки"
+   ],
+   "search": "malignant neoplasm cervix uteri"
+  },
+  {
+   "ru": [
+    "рак предстательной железы",
+    "рак простаты"
+   ],
+   "search": "malignant neoplasm prostate"
+  },
+  {
+   "ru": [
+    "рак печени"
+   ],
+   "search": "malignant neoplasm liver"
+  },
+  {
+   "ru": [
+    "рак поджелудочной железы"
+   ],
+   "search": "malignant neoplasm pancreas"
+  },
+  {
+   "ru": [
+    "колоректальный рак",
+    "рак толстой кишки"
+   ],
+   "search": "malignant neoplasm colon rectum anus"
+  },
+  {
+   "ru": [
+    "сахарный диабет",
+    "диабет"
+   ],
+   "search": "diabetes mellitus"
+  },
+  {
+   "ru": [
+    "психические расстройства"
+   ],
+   "search": "mental and behavioural disorders"
+  },
+  {
+   "ru": [
+    "болезни нервной системы"
+   ],
+   "search": "diseases of nervous system"
+  },
+  {
+   "ru": [
+    "болезни системы кровообращения",
+    "сердечно-сосудистые заболевания"
+   ],
+   "search": "diseases of the circulatory system"
+  },
+  {
+   "ru": [
+    "ишемическая болезнь сердца",
+    "ибс"
+   ],
+   "search": "ischaemic heart disease"
+  },
+  {
+   "ru": [
+    "цереброваскулярные болезни",
+    "инсульт"
+   ],
+   "search": "cerebrovascular diseases"
+  },
+  {
+   "ru": [
+    "болезни органов дыхания"
+   ],
+   "search": "diseases of the respiratory system"
+  },
+  {
+   "ru": [
+    "пневмония"
+   ],
+   "search": "pneumonia"
+  },
+  {
+   "ru": [
+    "грипп"
+   ],
+   "search": "influenza"
+  },
+  {
+   "ru": [
+    "астма",
+    "бронхиальная астма"
+   ],
+   "search": "asthma"
+  },
+  {
+   "ru": [
+    "хронические болезни нижних дыхательных путей"
+   ],
+   "search": "chronic lower respiratory diseases"
+  },
+  {
+   "ru": [
+    "болезни органов пищеварения"
+   ],
+   "search": "diseases of the digestive system"
+  },
+  {
+   "ru": [
+    "цирроз печени",
+    "хронические болезни печени"
+   ],
+   "search": "chronic liver disease and cirrhosis"
+  },
+  {
+   "ru": [
+    "язва желудка"
+   ],
+   "search": "ulcer of stomach and duodenum"
+  },
+  {
+   "ru": [
+    "болезни мочеполовой системы"
+   ],
+   "search": "diseases of genitourinary system"
+  },
+  {
+   "ru": [
+    "осложнения беременности",
+    "материнская смертность"
+   ],
+   "search": "complications of pregnancy childbirth puerperium"
+  },
+  {
+   "ru": [
+    "перинатальный период",
+    "состояния перинатального периода"
+   ],
+   "search": "conditions originating in the perinatal period"
+  },
+  {
+   "ru": [
+    "врожденные аномалии",
+    "врожденные пороки развития"
+   ],
+   "search": "congenital malformations"
+  },
+  {
+   "ru": [
+    "неточно обозначенные причины",
+    "симптомы, признаки и неточно обозначенные состояния"
+   ],
+   "search": "ill-defined causes"
+  },
+  {
+   "ru": [
+    "внешние причины",
+    "травмы и отравления"
+   ],
+   "search": "external causes of injury and poisoning"
+  },
+  {
+   "ru": [
+    "дорожно-транспортные происшествия",
+    "дтп"
+   ],
+   "search": "motor vehicle traffic accidents"
+  },
+  {
+   "ru": [
+    "транспортные несчастные случаи"
+   ],
+   "search": "transport accidents"
+  },
+  {
+   "ru": [
+    "несчастные случаи"
+   ],
+   "search": "accidents"
+  },
+  {
+   "ru": [
+    "случайные падения",
+    "смертность от падений",
+    "смерть от падения",
+    "падение с высоты"
+   ],
+   "search": "accidental falls"
+  },
+  {
+   "ru": [
+    "утопление"
+   ],
+   "search": "accidental drowning"
+  },
+  {
+   "ru": [
+    "отравление алкоголем"
+   ],
+   "search": "accidental poisoning by alcohol"
+  },
+  {
+   "ru": [
+    "самоубийство",
+    "суицид",
+    "самоубийства"
+   ],
+   "search": "suicide"
+  },
+  {
+   "ru": [
+    "убийство",
+    "убийства"
+   ],
+   "search": "homicide"
+  },
+  {
+   "ru": [
+    "covid-19",
+    "коронавирус",
+    "ковид"
+   ],
+   "search": "COVID-19"
+  }
+ ]
+}
