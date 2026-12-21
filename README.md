@@ -57,7 +57,27 @@ Claude Code:
 claude mcp add who-europe -- uvx who-europe-mcp
 ```
 
+This adds the server to the project you run it in, which is Claude Code's default scope. Add `--scope user` after `claude mcp add` to load it in all your projects.
+
 Cursor: put the same `mcpServers` block as for Claude Desktop into `.cursor/mcp.json` in your project, or into `~/.cursor/mcp.json` for all projects.
+
+## A first question
+
+Once the server is connected, ask your agent a question that one tool can answer, for example:
+
+> How many deaths in Kazakhstan were coded to ill-defined causes in 2012 and 2013, and do the data show a coding shift?
+
+The tool for it is `get_data_quality(country="KAZ", years="2012-2013")`. Called directly from an MCP test client on 2026-12-21, it returned 31,770 of 142,880 registered deaths (22.2 %) coded to ill-defined causes in 2012, when Kazakhstan reported in the condensed list 101, and 9,005 of 136,261 (6.6 %) in 2013, the first year in list 103. It also returned one coding-shift flag for 2012, a drift on R00-R99 from 2007 to 2012 with no label (the list was 101 in both years), and six flags for 2013, each labelled "cause list changed (101 to 103)": a step and a drift on G00-G99 and on J00-J99, a drift on K00-K93 and a step on R00-R99. Each flag marks a candidate for a change in coding or certification and no proof of one, as the section [Data quality](#data-quality) explains.
+
+Every tool that takes a country also accepts its name in Russian or Kazakh, as in this question:
+
+> Сколько лет жизни потеряно в Кыргызстане в 2019 году из-за ишемической болезни сердца?
+
+The tool for it is `compute_years_of_life_lost(country="Кыргызстан", year=2019, cause="I20-I25")`. On 2026-12-21 it matched the name to WHO/Europe's Russian name for Kyrgyzstan and returned 10,850 registered deaths in I20-I25 and 206,883 years of life lost with the WHO GHE standard loss function, which is 19.07 years per death. The name has to be passed in the nominative: the same call with Кыргызстане, the form in the question, was refused, and the error named кыргызстан (KGZ) as a close name.
+
+The numbers above are the values the tools returned in that check, and no model was run to produce them. Every answer carries a `source` block, which here names WHO Mortality Database files last modified by WHO on 2 September 2026 and the WHO methods PDF that holds the loss function. WHO updates these files, so the same calls can return other numbers later.
+
+The first call that needs WHO's raw files downloads them into your user cache. On an empty cache the `get_data_quality` call above fetched about 45 MB of raw files and WHO's documentation in 17 seconds, and the YLL call fetched one more file and WHO's methods PDF in 5 seconds (2026-12-21, on the connection used for this check); the same calls then answered in under two seconds. The first start through `uvx` also installs the package and its dependencies, 34 packages in all on macOS and Linux, which took 12 seconds in one run with an empty uv cache on 2026-12-21, so with both caches empty the first answer can take between half a minute and a minute, and longer on a slow connection.
 
 ## Tools
 
@@ -119,7 +139,7 @@ For Kazakhstan in 2019, the WHO/Europe API (`HFAMDB_98`, both sexes) and the WHO
 - The coding-shift flags are computed with the fixed rules of the coding-shifts method (https://github.com/IskakovDamir/coding-shifts/blob/main/METHOD.md) on the shares of the twenty ICD-10 chapters, for years in lists 101, 103, 104 and 10M (the method admits 10M since its amendment of 2026-12-21). A flag is a candidate for a change in coding or certification and no proof of one. On 2026-12-21 the tool gave, for every country of the Region from 1990 to 2024, the same 281 flags with the same labels as the published `flags.csv` of coding-shifts.
 - Neither source that the server reads publishes the completeness of death registration, so the answer gives none and names the World Bank indicator SP.REG.DTHS.ZS and the UN World Population Prospects. A low share of ill-defined causes does not prove that the data are good.
 
-For Kazakhstan the tool gives 22.2 % of deaths coded to ill-defined causes in 2012 and 6.6 % in 2013, the year the country moved from the condensed list 101 to the three-character list 103, together with six coding-shift flags that all carry the label for a change of cause list. G93 holds 1.6 % of all deaths in 2013 and 14.1 % in 2024.
+For Kazakhstan the tool gives 22.2 % of deaths coded to ill-defined causes in 2012 and 6.6 % in 2013, the year the country moved from the condensed list 101 to the three-character list 103, together with six coding-shift flags in 2013 that all carry the label for a change of cause list. G93 holds 1.6 % of all deaths in 2013 and 14.1 % in 2024.
 
 ## Russian and Kazakh
 
