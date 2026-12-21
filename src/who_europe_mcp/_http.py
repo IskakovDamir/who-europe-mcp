@@ -41,11 +41,32 @@ def _is_tls_failure(exc: BaseException) -> bool:
 
 
 def tls_error_message(host: str, exc: BaseException) -> str:
-    """Build the message shown when certificate verification fails."""
+    """Build the message shown when certificate verification fails.
+
+    A root store without the host's root and a host that leaves out its intermediate certificate give the
+    same OpenSSL text ("unable to get local issuer certificate"), so the message names both causes and what
+    to do about each.
+    """
     return (
         f"TLS certificate verification failed for {host}: {exc}. "
-        f"The installed certifi bundle is version {certifi.__version__}. "
-        "Upgrade it with `pip install -U certifi` (or reinstall this package) and try again. "
+        "Two causes give this error, and its text is the same for both. "
+        "The first is a root store that lacks the root certificate of the host's chain. "
+        f"This server trusts the installed certifi bundle, version {certifi.__version__}, "
+        "or the file named in SSL_CERT_FILE when that variable is set. "
+        "If the bundle is old, upgrade it with `pip install -U certifi` (or reinstall this package) and try again. "
+        "A proxy, antivirus program or company network that intercepts TLS signs with its own root, "
+        "which certifi does not hold: use a network without the interception, "
+        "or add that root certificate as described at the end. "
+        "The second cause is a host that sends its certificate without the intermediate certificate "
+        "that links it to a root. Browsers often fill in a missing intermediate and Python does not, "
+        "so the site can open in a browser and still fail here. "
+        "If the host sends an incomplete chain, wait until the host sends its full chain, "
+        "or add the missing intermediate as described at the end. "
+        f"`openssl s_client -connect {host}:443 -showcerts` lists the certificates that reach this machine "
+        "and shows which cause applies. "
+        "To add a certificate, write a file that holds the certifi bundle (`python -m certifi` prints its path) "
+        "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file in the environment "
+        "of this server, for example in the env block of the MCP client configuration. "
         "This server never turns certificate verification off."
     )
 

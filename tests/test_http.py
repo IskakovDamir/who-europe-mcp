@@ -61,6 +61,30 @@ async def test_tls_failure_names_host_and_fix():
 
 
 @pytest.mark.asyncio
+async def test_tls_failure_names_missing_intermediate_and_its_fix():
+    # A host that leaves out its intermediate certificate gives the same OpenSSL text as an old root store.
+    text = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate"
+
+    def handler(request):
+        cause = ssl.SSLCertVerificationError(1, text)
+        raise httpx.ConnectError(text, request=request) from cause
+
+    with pytest.raises(SourceError) as info:
+        await client_for(handler).get_json("https://dw.euro.who.int/api/v5/version")
+    message = str(info.value)
+    assert "Two causes give this error" in message
+    assert "pip install -U certifi" in message
+    assert "intermediate certificate" in message
+    assert "wait until the host sends its full chain" in message
+    assert "intercepts TLS" in message
+    assert "use a network without the interception" in message
+    assert "`openssl s_client -connect dw.euro.who.int:443 -showcerts`" in message
+    assert "set SSL_CERT_FILE to that file" in message
+    assert "`python -m certifi`" in message
+    assert "never turns certificate verification off" in message
+
+
+@pytest.mark.asyncio
 async def test_non_json_answer_is_reported():
     def handler(request):
         return httpx.Response(200, text="<html>maintenance</html>")
