@@ -85,24 +85,20 @@ async def test_tls_failure_names_host_and_fix():
 @pytest.mark.asyncio
 async def test_tls_failure_names_missing_intermediate_and_its_fix():
     # A host that leaves out its intermediate certificate gives the same OpenSSL text as an old root store.
-    text = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate"
-
-    def handler(request):
-        cause = ssl.SSLCertVerificationError(1, text)
-        raise httpx.ConnectError(text, request=request) from cause
-
-    with pytest.raises(SourceError) as info:
-        await client_for(handler).get_json("https://dw.euro.who.int/api/v5/version")
-    message = str(info.value)
+    message = await tls_failure_message(ISSUER_NOT_FOUND, url="https://example.test/data")
+    assert message.startswith("TLS certificate verification failed for example.test: ")
     assert "Two causes give this error" in message
+    assert "a root store that lacks the root certificate of the host's chain" in message
     assert "pip install -U certifi" in message
-    assert "intermediate certificate" in message
-    assert "wait until the host sends its full chain" in message
-    assert "intercepts TLS" in message
+    assert "intercepts TLS signs with its own root, which this store lacks unless someone added it" in message
     assert "use a network without the interception" in message
-    assert "set SSL_CERT_FILE to that file" in message
-    assert "`python -m certifi`" in message
-    assert "never turns certificate verification off" in message
+    assert "sends its certificate without the intermediate certificate that links it to a root" in message
+    assert "Browsers often fill in a missing intermediate and Python does not" in message
+    assert "wait until the host sends its full chain" in message
+    assert "write a file that holds the certifi bundle (`python -m certifi` prints its path)" in message
+    assert "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file" in message
+    assert "in the env block of the MCP client configuration" in message
+    assert message.endswith("This server never turns certificate verification off.")
 
 
 @pytest.mark.asyncio
