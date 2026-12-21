@@ -27,34 +27,58 @@ class NotFoundError(SourceError):
     """The source answered 404 for the requested object."""
 
 
-def _is_tls_failure(exc: BaseException) -> bool:
+def _exception_chain(exc: BaseException) -> list[BaseException]:
+    chain: list[BaseException] = []
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        chain.append(current)
+        current = current.__cause__ or current.__context__
+    return chain
+
+
+def _is_tls_failure(exc: BaseException) -> bool:
+    for current in _exception_chain(exc):
         if isinstance(current, ssl.SSLCertVerificationError):
             return True
         if "CERTIFICATE_VERIFY_FAILED" in str(current) or "UNABLE_TO_VERIFY_LEAF_SIGNATURE" in str(current):
             return True
-        current = current.__cause__ or current.__context__
     return False
 
 
-def tls_error_message(host: str, exc: BaseException) -> str:
-    """Build the message shown when certificate verification fails.
+# OpenSSL's text for X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY (20).
+_ISSUER_NOT_FOUND = "unable to get local issuer certificate"
+# X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN (19); OpenSSL 3 writes "self-signed", OpenSSL 1.1 "self signed".
+_ROOT_NOT_TRUSTED = ("self-signed certificate in certificate chain", "self signed certificate in certificate chain")
+# X509_V_ERR_CERT_HAS_EXPIRED (10) and X509_V_ERR_CERT_NOT_YET_VALID (9).
+_OUTSIDE_VALIDITY = ("certificate has expired", "certificate is not yet valid")
+# Python's text for X509_V_ERR_HOSTNAME_MISMATCH (62).
+_HOSTNAME_MISMATCH = "hostname mismatch"
 
-    A root store without the host's root and a host that leaves out its intermediate certificate give the
-    same OpenSSL text ("unable to get local issuer certificate"), so the message names both causes and what
-    to do about each.
-    """
+
+def _store_advice() -> str:
     return (
-        f"TLS certificate verification failed for {host}: {exc}. "
-        "Two causes give this error, and its text is the same for both. "
-        "The first is a root store that lacks the root certificate of the host's chain. "
         f"This server trusts the installed certifi bundle, version {certifi.__version__}, "
         "or the file named in SSL_CERT_FILE when that variable is set. "
         "If the bundle is old, upgrade it with `pip install -U certifi` (or reinstall this package) and try again. "
-        "A proxy, antivirus program or company network that intercepts TLS signs with its own root, "
+    )
+
+
+def _add_certificate_advice() -> str:
+    return (
+        "To add a certificate, write a file that holds the certifi bundle (`python -m certifi` prints its path) "
+        "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file in the environment "
+        "of this server, for example in the env block of the MCP client configuration. "
+    )
+
+
+def _issuer_not_found_advice(host: str) -> str:
+    return (
+        "Two causes give this error, and its text is the same for both. "
+        "The first is a root store that lacks the root certificate of the host's chain. "
+        + _store_advice()
+        + "A proxy, antivirus program or company network that intercepts TLS signs with its own root, "
         "which certifi does not hold: use a network without the interception, "
         "or add that root certificate as described at the end. "
         "The second cause is a host that sends its certificate without the intermediate certificate "
@@ -63,11 +87,57 @@ def tls_error_message(host: str, exc: BaseException) -> str:
         "If the host sends an incomplete chain, wait until the host sends its full chain, "
         "or add the missing intermediate as described at the end. "
         f"`openssl s_client -connect {host}:443 -showcerts` lists the certificates that reach this machine "
-        "and shows which cause applies. "
-        "To add a certificate, write a file that holds the certifi bundle (`python -m certifi` prints its path) "
-        "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file in the environment "
-        "of this server, for example in the env block of the MCP client configuration. "
-        "This server never turns certificate verification off."
+        "and shows which cause applies. " + _add_certificate_advice()
+    )
+
+
+def _root_not_trusted_advice(host: str) -> str:
+    return (
+        "The chain that reached this machine ends in a self-signed root certificate that this server does not "
+        "trust. "
+        + _store_advice()
+        + "A proxy, antivirus program or company network that intercepts TLS signs with its own root, "
+        "and it gives this error when it sends that root along: use a network without the interception, "
+        "or add that root certificate as described at the end. "
+        f"`openssl s_client -connect {host}:443 -showcerts` lists the certificates that reach this machine, "
+        "and the issuer of the last one names the root. " + _add_certificate_advice()
+    )
+
+
+def _other_reason_advice(reason: str) -> str:
+    if any(phrase in reason for phrase in _OUTSIDE_VALIDITY):
+        return (
+            "A certificate outside its dates of validity gives this reason, and so does a wrong date or time "
+            "on this machine, so check the clock first. "
+        )
+    if _HOSTNAME_MISMATCH in reason:
+        return (
+            "The certificate that reached this machine is for another name. A host that serves the wrong "
+            "certificate gives this reason, and so does a captive portal or proxy that answers in place of the host. "
+        )
+    return ""
+
+
+def tls_error_message(host: str, exc: BaseException) -> str:
+    """Build the message shown when certificate verification fails.
+
+    The advice follows OpenSSL's reason. "unable to get local issuer certificate" has two causes with the same
+    text, a root store without the host's root and a host that leaves out its intermediate certificate, so the
+    message names both. "self-signed certificate in certificate chain" means a root that the store lacks, which
+    an intercepting proxy gives when it sends its own root. Other reasons, such as an expired certificate or a
+    host name mismatch, get no advice about the root store or the chain.
+    """
+    reason = " ".join(str(current) for current in _exception_chain(exc)).lower()
+    if _ISSUER_NOT_FOUND in reason:
+        advice = _issuer_not_found_advice(host)
+    elif any(phrase in reason for phrase in _ROOT_NOT_TRUSTED):
+        advice = _root_not_trusted_advice(host)
+    else:
+        advice = _other_reason_advice(reason)
+    return (
+        f"TLS certificate verification failed for {host}: {exc}. "
+        + advice
+        + "This server never turns certificate verification off."
     )
 
 
