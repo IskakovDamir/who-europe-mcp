@@ -133,6 +133,22 @@ async def test_tls_failure_names_the_directory_in_ssl_cert_dir_in_place_of_certi
 
 
 @pytest.mark.asyncio
+async def test_tls_failure_names_ssl_cert_file_when_both_variables_are_set(monkeypatch, tmp_path):
+    # httpx reads SSL_CERT_FILE before SSL_CERT_DIR, so the directory is out of use when both are set.
+    bundle = tmp_path / "company-bundle.pem"
+    bundle.write_text("")
+    cert_dir = tmp_path / "certs"
+    cert_dir.mkdir()
+    monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
+    monkeypatch.setenv("SSL_CERT_DIR", str(cert_dir))
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert f"trusts the certificates in {bundle}, the file named in SSL_CERT_FILE" in message
+    assert f"put it in PEM form at the end of {bundle}" in message
+    assert str(cert_dir) not in message
+    assert "SSL_CERT_DIR" not in message
+
+
+@pytest.mark.asyncio
 async def test_tls_failure_says_that_ssl_cert_dir_names_no_directory(monkeypatch, tmp_path):
     # httpx 0.29 reads SSL_CERT_DIR as soon as it is set and does not check the path, so a missing
     # directory leaves the server with no trusted certificates and the certifi bundle out of use.
