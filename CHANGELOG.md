@@ -2,9 +2,9 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
-## 0.1.5 (unreleased)
+## 0.1.5 (2026-12-21)
 
-This version closes the known limits of 0.1.4 and the other open points of the second review of its fixes, and adds a data-quality tool and Russian support. It is not released yet.
+This version closes the known limits of 0.1.4 and the other open points of the second review of its fixes, and adds a data-quality tool and Russian support.
 
 Wrong counts and refusals that are fixed:
 
@@ -48,9 +48,9 @@ Known limits of 0.1.5:
 
 - The garbage-code share is exact only in the detailed lists 103, 104 and 10M. List 101 gives a lower bound, ICD-9 years and Portugal's list UE1 give none, and a three-character list such as 103 leaves categories like G93 out of the count.
 - The flags follow the coding-shifts method, which covers lists 101, 103, 104 and 10M only (10M since the amendment of METHOD.md of 2026-12-21) and sees chapters only.
-- A country name has to match a listed name exactly once case, ё and look-alike letters are evened out; close names are suggested and never used. WHO/Europe's names need a call to the Data Warehouse, so without a connection only codes, CLDR names and English names work.
+- A country name has to match a listed name exactly, once case, ё and look-alike letters are evened out; close names are suggested and never used. WHO/Europe's names need a call to the Data Warehouse, so without a connection only codes, CLDR names and English names work.
 - The truncated Russian names are recognised by their first word, which has to be the end of a word in the short name. A new kind of defect in WHO/Europe's labels would pass unchanged.
-- The TLS error still advises upgrading certifi. Since a missing intermediate certificate gives the same failure (who_europe_api.check.md, 2026-12-21), it could name both causes.
+- The TLS error still advises upgrading certifi. Since a missing intermediate certificate gives the same failure (checked on 2026-12-21), it could name both causes.
 
 ## 0.1.4
 
