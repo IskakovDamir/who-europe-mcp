@@ -61,20 +61,32 @@ _HOSTNAME_MISMATCH = "hostname mismatch"
 def _trust_store() -> tuple[str, str]:
     """Return the kind and the path of the certificates that httpx trusts by default.
 
-    httpx reads SSL_CERT_FILE, then SSL_CERT_DIR, when ``trust_env`` is on (the default, kept by HttpClient),
-    and falls back to the certifi bundle.
+    httpx 0.29 reads SSL_CERT_FILE, then SSL_CERT_DIR, when ``trust_env`` is on (the default, kept by HttpClient),
+    and falls back to the certifi bundle. It takes a variable as soon as it is set and not empty, without checking
+    the path, so a directory in SSL_CERT_DIR that does not exist leaves no trusted certificates.
     """
     cert_file = os.environ.get("SSL_CERT_FILE", "")
-    if os.path.isfile(cert_file):
+    if cert_file:
         return "file", cert_file
     cert_dir = os.environ.get("SSL_CERT_DIR", "")
-    if os.path.isdir(cert_dir):
+    if cert_dir:
         return "dir", cert_dir
     return "certifi", certifi.where()
 
 
 def _store_advice() -> str:
     kind, path = _trust_store()
+    if kind == "file" and not os.path.isfile(path):
+        return (
+            f"SSL_CERT_FILE is set to {path}, which is not a file on this machine, so this server reads no "
+            "certificates from it. Set SSL_CERT_FILE to a file of certificates in PEM form, or unset it. "
+        )
+    if kind == "dir" and not os.path.isdir(path):
+        return (
+            f"SSL_CERT_DIR is set to {path}, which is not a directory on this machine, so this server reads no "
+            "certificates from it. Set SSL_CERT_DIR to a directory of certificates, or unset it so that the server "
+            "uses the certifi bundle. "
+        )
     if kind == "file":
         return (
             f"This server trusts the certificates in {path}, the file named in SSL_CERT_FILE, in place of the "
@@ -94,7 +106,7 @@ def _store_advice() -> str:
 
 def _add_certificate_advice() -> str:
     kind, path = _trust_store()
-    if kind == "file":
+    if kind == "file" and os.path.isfile(path):
         return (
             f"To add a certificate, put it in PEM form at the end of {path}, or at the end of a copy of that file "
             "that SSL_CERT_FILE then names. "
@@ -104,7 +116,7 @@ def _add_certificate_advice() -> str:
         "followed by the certificate in PEM form, and set SSL_CERT_FILE to that file in the environment "
         "of this server, for example in the env block of the MCP client configuration. "
     )
-    if kind == "dir":
+    if kind == "dir" and os.path.isdir(path):
         advice += f"The server then reads that file and no longer reads {path}. "
     return advice
 

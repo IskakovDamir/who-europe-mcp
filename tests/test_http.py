@@ -133,6 +133,44 @@ async def test_tls_failure_names_the_directory_in_ssl_cert_dir_in_place_of_certi
 
 
 @pytest.mark.asyncio
+async def test_tls_failure_says_that_ssl_cert_dir_names_no_directory(monkeypatch, tmp_path):
+    # httpx 0.29 reads SSL_CERT_DIR as soon as it is set and does not check the path, so a missing
+    # directory leaves the server with no trusted certificates and the certifi bundle out of use.
+    missing = tmp_path / "missing"
+    monkeypatch.setenv("SSL_CERT_DIR", str(missing))
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert f"SSL_CERT_DIR is set to {missing}, which is not a directory on this machine" in message
+    assert "this server reads no certificates from it" in message
+    assert "or unset it so that the server uses the certifi bundle" in message
+    assert "neither SSL_CERT_FILE nor SSL_CERT_DIR is set" not in message
+    assert "pip install -U certifi" not in message
+    assert "no longer reads" not in message
+    assert "set SSL_CERT_FILE to that file" in message
+
+
+@pytest.mark.asyncio
+async def test_tls_failure_says_that_ssl_cert_file_names_no_file(monkeypatch, tmp_path):
+    missing = tmp_path / "missing.pem"
+    monkeypatch.setenv("SSL_CERT_FILE", str(missing))
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert f"SSL_CERT_FILE is set to {missing}, which is not a file on this machine" in message
+    assert "this server reads no certificates from it" in message
+    assert "neither SSL_CERT_FILE nor SSL_CERT_DIR is set" not in message
+    assert "pip install -U certifi" not in message
+    assert f"at the end of {missing}" not in message
+    assert "set SSL_CERT_FILE to that file" in message
+
+
+@pytest.mark.asyncio
+async def test_tls_failure_treats_empty_variables_as_unset(monkeypatch):
+    monkeypatch.setenv("SSL_CERT_FILE", "")
+    monkeypatch.setenv("SSL_CERT_DIR", "")
+    message = await tls_failure_message(ISSUER_NOT_FOUND)
+    assert "since neither SSL_CERT_FILE nor SSL_CERT_DIR is set" in message
+    assert "pip install -U certifi" in message
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("reason", "how_to_read"),
     [
