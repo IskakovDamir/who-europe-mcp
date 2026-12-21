@@ -109,6 +109,15 @@ def _add_certificate_advice() -> str:
     return advice
 
 
+def _openssl_advice(host: str) -> str:
+    return (
+        f"`openssl s_client -connect {host}:443 -servername {host} -showcerts` lists the certificates that the "
+        "host sends on a direct connection. This server's requests go through a proxy when one is set in "
+        "HTTPS_PROXY or, on macOS and Windows, in the system's proxy settings, and then the command needs "
+        "`-proxy` with that proxy's host and port to see the same certificates. "
+    )
+
+
 def _issuer_not_found_advice(host: str) -> str:
     return (
         "Two causes give this error, and its text is the same for both. "
@@ -122,8 +131,9 @@ def _issuer_not_found_advice(host: str) -> str:
         "so the site can open in a browser and still fail here. "
         "If the host sends an incomplete chain, wait until the host sends its full chain, "
         "or add the missing intermediate as described at the end. "
-        f"`openssl s_client -connect {host}:443 -showcerts` lists the certificates that reach this machine "
-        "and shows which cause applies. " + _add_certificate_advice()
+        + _openssl_advice(host)
+        + "In its output, a chain of one certificate means that the host sends no intermediate, and an issuer "
+        "that names a proxy, an antivirus program or a company points to interception. " + _add_certificate_advice()
     )
 
 
@@ -135,8 +145,9 @@ def _root_not_trusted_advice(host: str) -> str:
         + "A proxy, antivirus program or company network that intercepts TLS signs with its own root, "
         "and it gives this error when it sends that root along: use a network without the interception, "
         "or add that root certificate as described at the end. "
-        f"`openssl s_client -connect {host}:443 -showcerts` lists the certificates that reach this machine, "
-        "and the issuer of the last one names the root. " + _add_certificate_advice()
+        + _openssl_advice(host)
+        + "In its output, the last certificate is the root that this server does not trust, and its name shows "
+        "whether it belongs to a proxy, an antivirus program or a company. " + _add_certificate_advice()
     )
 
 

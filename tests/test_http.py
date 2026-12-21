@@ -100,7 +100,6 @@ async def test_tls_failure_names_missing_intermediate_and_its_fix():
     assert "wait until the host sends its full chain" in message
     assert "intercepts TLS" in message
     assert "use a network without the interception" in message
-    assert "`openssl s_client -connect dw.euro.who.int:443 -showcerts`" in message
     assert "set SSL_CERT_FILE to that file" in message
     assert "`python -m certifi`" in message
     assert "never turns certificate verification off" in message
@@ -135,6 +134,31 @@ async def test_tls_failure_names_the_directory_in_ssl_cert_dir_in_place_of_certi
     assert "an upgrade of certifi changes nothing here" in message
     assert f"no longer reads {tmp_path}" in message
     assert "pip install -U certifi" not in message
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("reason", "how_to_read"),
+    [
+        (
+            "unable to get local issuer certificate",
+            "a chain of one certificate means that the host sends no intermediate",
+        ),
+        (
+            "self-signed certificate in certificate chain",
+            "the last certificate is the root that this server does not trust",
+        ),
+    ],
+)
+async def test_tls_failure_gives_the_openssl_command_for_the_host_and_how_to_read_it(reason, how_to_read):
+    text = f"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: {reason}"
+    message = await tls_failure_message(text, url="https://example.test/data")
+    assert "`openssl s_client -connect example.test:443 -servername example.test -showcerts`" in message
+    assert "lists the certificates that the host sends on a direct connection" in message
+    assert "when one is set in HTTPS_PROXY" in message
+    assert "the command needs `-proxy` with that proxy's host and port" in message
+    assert how_to_read in message
+    assert "shows which cause applies" not in message
 
 
 @pytest.mark.asyncio
