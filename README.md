@@ -203,6 +203,7 @@ The test fixtures in `tests/fixtures/who_europe` are recorded WHO/Europe API ans
 - The first call that needs a raw file downloads it from WHO (7 to 14 MB per file). When a country has no deaths for the year you ask for, the error lists the years it does have, and building that list reads every ICD-9 and ICD-10 file once (about 72 MB of downloads on an empty cache).
 - Several sessions can share one cache directory. Every file is written through a temporary file of its own and an atomic rename, and an error from the cache comes back as a message that asks to try the call again.
 - The WHO/Europe API has no keyword search, so `search_measures` searches a measure list that the server caches for a day.
+- No human expert has reviewed this work yet.
 
 ## Other WHO/Europe servers
 
@@ -220,10 +221,6 @@ uvx ruff check . && uvx ruff format --check .
 ```
 
 `scripts/record_fixtures.py` re-records the WHO/Europe API answers used by the offline tests. Downloads and parsed extracts are cached under the user cache directory from `platformdirs` (on macOS `~/Library/Caches/who-europe-mcp`); set `WHO_EUROPE_MCP_CACHE_DIR` to use another folder.
-
-## How AI was used
-
-Damir Iskakov used AI for the code and the documentation of this project. He set the question, chose the sources, made the main design decisions and is responsible for the content. No human expert has reviewed this work yet.
 
 ## Licence
 
