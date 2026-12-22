@@ -223,7 +223,7 @@ uvx ruff check . && uvx ruff format --check .
 
 ## How AI was used
 
-This project was built with Claude Code, an AI coding agent made by Anthropic. Claude Code wrote most of the code and of the documentation. Damir Iskakov set the question, chose the sources, made the main design decisions, approved every release and is responsible for the content. Separate Claude agents that had not seen the reasoning behind the work reviewed it, and the changelog records what they found. No human expert has reviewed this work yet.
+Damir Iskakov used Claude Code, an AI coding agent made by Anthropic, for the code and the documentation of this project. He set the question, chose the sources, made the main design decisions and is responsible for the content. No human expert has reviewed this work yet.
 
 ## Licence
 
