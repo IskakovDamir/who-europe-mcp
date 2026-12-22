@@ -2,6 +2,10 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## 0.1.7 (2026-12-22)
+
+This version changes no code: every tool answers as in 0.1.6. The README and the records of the reviews in this changelog and in `docs/` were reworded, and the page of the package on PyPI shows the new README.
+
 ## 0.1.6 (2026-12-22)
 
 This version changes the error for a failed TLS certificate check, which closes the last known limit of 0.1.5, and needs httpx 0.28 or newer. The code that reads data and computes answers is unchanged.
